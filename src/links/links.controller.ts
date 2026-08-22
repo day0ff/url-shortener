@@ -10,9 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import { AuthGuard } from '../auth/auth.guard';
 import { User } from '../users/user.entity';
 import { CreateLinkDto } from './dto/create-link.dto';
+import { CreateLinkRequestDto } from './dto/create-link-request.dto';
 import { LinksService } from './links.service';
 
 @Controller('links')
@@ -47,8 +49,8 @@ export class LinksController {
 
   @Get('new')
   @Render('links/new')
-  getNew(): { title: string } {
-    return { title: 'Create a short link' };
+  getNew(): { title: string; idempotencyKey: string } {
+    return { title: 'Create a short link', idempotencyKey: randomUUID() };
   }
 
   @Get(':code/edit')
@@ -75,7 +77,7 @@ export class LinksController {
   @Render('links/new')
   async create(
     @Req() request: Request & { user: User },
-    @Body() createLinkDto: CreateLinkDto,
+    @Body() createLinkDto: CreateLinkRequestDto,
   ): Promise<{
     title: string;
     link?: { code: string; originalUrl: string; shortUrl: string };

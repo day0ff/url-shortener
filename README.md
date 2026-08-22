@@ -174,12 +174,24 @@ POST /links/:code/delete
 
 It removes the link row from PostgreSQL.
 
+## Cache synchronization
+
+Link mutations persist to PostgreSQL first, then synchronize the Redis
+`link:<code>` cache. Creation, editing, and activation write the destination;
+deactivation and deletion remove the cache entry. Redis failures do not undo or
+hide a successful PostgreSQL mutation.
+
 ## Short URL redirects
 
 The public `GET /:code` route checks Redis first and returns an HTTP `302`
 redirect without rendering a page. On a cache miss, it loads an active,
 non-expired link from PostgreSQL and stores its destination in Redis using
 `REDIRECT_CACHE_TTL`.
+
+Link creation forms include an idempotency key, so repeated submissions of the
+same form reuse the original link instead of creating another database row.
+The create button is disabled after the first submit to prevent accidental
+double-clicks in the browser.
 
 Missing, inactive, or expired links render a centered `Link not found` page with
 the requested current-domain short URL and return HTTP `404`.
