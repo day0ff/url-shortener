@@ -9,6 +9,8 @@ pnpm install
 ## Development
 
 ```bash
+pnpm docker:up
+pnpm migration:run
 pnpm dev
 ```
 
@@ -26,6 +28,33 @@ pnpm build
 
 Copy `.env.example` to `.env` when local configuration is needed. Infrastructure
 variables are documented now and will be wired in during later phases.
+
+## Docker
+
+Docker Compose currently runs the PostgreSQL service. Use the package scripts
+to manage it:
+
+```bash
+pnpm docker:up
+pnpm docker:ps
+pnpm docker:logs
+pnpm docker:down
+```
+
+The database is exposed on port `5432` by default. If that port is already in
+use, set `DATABASE_PORT` to an available host port before starting the service:
+
+```bash
+DATABASE_PORT=5433 pnpm docker:up
+DATABASE_PORT=5433 pnpm migration:run
+```
+
+## Database migrations
+
+```bash
+pnpm migration:run
+pnpm migration:revert
+```
 
 ## Compile and run the project
 
