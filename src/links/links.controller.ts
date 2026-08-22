@@ -18,6 +18,29 @@ import { LinksService } from './links.service';
 export class LinksController {
   constructor(private readonly linksService: LinksService) {}
 
+  @Get()
+  @Render('links/list')
+  async list(@Req() request: Request & { user: User }): Promise<{
+    title: string;
+    links: Array<{
+      shortUrl: string;
+      originalUrl: string;
+      createdAt: Date;
+      isActive: boolean;
+    }>;
+  }> {
+    const links = await this.linksService.findByUserId(request.user.id);
+    return {
+      title: 'Your links',
+      links: links.map((link) => ({
+        shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
+        originalUrl: link.originalUrl,
+        createdAt: link.createdAt,
+        isActive: link.isActive,
+      })),
+    };
+  }
+
   @Get('new')
   @Render('links/new')
   getNew(): { title: string } {

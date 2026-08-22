@@ -37,6 +37,13 @@ export class LinksService {
     throw new Error('Unable to generate a unique short code.');
   }
 
+  findByUserId(userId: string): Promise<Link[]> {
+    return this.linksRepository.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   private async getNextId(userId: string): Promise<number> {
     const latestLink = await this.linksRepository.findOne({
       where: { userId },

@@ -4,7 +4,7 @@ import { LinksService } from './links.service';
 
 describe('LinksService', () => {
   let linksRepository: jest.Mocked<
-    Pick<Repository<Link>, 'create' | 'save' | 'findOne'>
+    Pick<Repository<Link>, 'create' | 'save' | 'findOne' | 'find'>
   >;
   let linksService: LinksService;
 
@@ -13,6 +13,7 @@ describe('LinksService', () => {
       create: jest.fn(),
       save: jest.fn(),
       findOne: jest.fn(),
+      find: jest.fn(),
     };
     linksService = new LinksService(linksRepository as Repository<Link>);
   });
@@ -64,5 +65,16 @@ describe('LinksService', () => {
 
     expect(result).toBe(link);
     expect(linksRepository.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists only links for the requested user', async () => {
+    const links = [{ userId: 'user-id', id: 1 } as Link];
+    linksRepository.find.mockResolvedValue(links);
+
+    await expect(linksService.findByUserId('user-id')).resolves.toBe(links);
+    expect(linksRepository.find).toHaveBeenCalledWith({
+      where: { userId: 'user-id' },
+      order: { createdAt: 'DESC' },
+    });
   });
 });

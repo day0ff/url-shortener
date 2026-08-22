@@ -64,7 +64,7 @@ Run the following command, replacing `YourMigrationName` with a descriptive name
 pnpm migration:generate -- YourMigrationName
 ```
 
-*Note: The `--` separator is required by `pnpm` to safely append your migration name to the file path configured in `package.json`.*
+_Note: The `--` separator is required by `pnpm` to safely append your migration name to the file path configured in `package.json`._
 
 ### Run Pending Migrations
 
@@ -108,6 +108,15 @@ GET  /auth/me
 
 Sessions are stored under `session:<sessionId>` with a configurable TTL. The
 browser receives an HttpOnly `sessionId` cookie.
+
+## User link list
+
+```text
+GET /links
+```
+
+The authenticated `GET /links` page. It shows only the current
+user's links with their short URL, destination, creation date, and status.
 
 ## Link creation
 

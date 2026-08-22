@@ -1,0 +1,32 @@
+<section class='list-panel' aria-labelledby='page-title'>
+  <header class='list-header'>
+    <div>
+      <p class='eyebrow'>Links</p>
+      <h1 id='page-title'>Your links</h1>
+    </div>
+    <a class='button-link' href='/links/new'>Create link</a>
+  </header>
+
+  {{#if links.length}}
+    <div class='link-list'>
+      {{#each links}}
+        <article class='link-item'>
+          <div class='link-details'>
+            <a class='text-link' href='{{shortUrl}}'>{{shortUrl}}</a>
+            <p class='destination'>{{originalUrl}}</p>
+            <time datetime='{{createdAt}}'>Created {{createdAt}}</time>
+          </div>
+          <div class='link-actions'>
+            {{#if isActive}}
+              <span class='status status-active'>Active</span>
+            {{else}}
+              <span class='status'>Inactive</span>
+            {{/if}}
+          </div>
+        </article>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class='empty-state'>You have not created any links yet.</p>
+  {{/if}}
+</section>
