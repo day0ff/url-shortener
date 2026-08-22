@@ -53,12 +53,84 @@ h1 {
   line-height: 1.5;
 }
 
+.form-panel {
+  width: min(100%, 32rem);
+  padding: 3rem;
+  border: 1px solid #c6d0c9;
+  background: #fffdf8;
+  box-shadow: 12px 12px 0 #d8e1d9;
+}
+
+.form-panel h1 {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+}
+
+form {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 2rem;
+}
+
+label {
+  color: #53645f;
+  font:
+    700 0.8rem/1.2 Arial,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+input {
+  width: 100%;
+  margin-bottom: 0.8rem;
+  padding: 0.8rem;
+  border: 1px solid #aebdb5;
+  color: #173042;
+  background: #f8f7f1;
+  font: inherit;
+}
+
+button {
+  padding: 0.85rem 1rem;
+  border: 0;
+  color: #fffdf8;
+  background: #173042;
+  cursor: pointer;
+  font:
+    700 0.9rem/1.2 Arial,
+    sans-serif;
+}
+
+.notice {
+  padding: 0.8rem 1rem;
+  line-height: 1.4;
+}
+
+.notice-success {
+  color: #245b45;
+  background: #e2f0e6;
+}
+
+.notice-error {
+  color: #863d2c;
+  background: #f8e5df;
+}
+
+.text-link {
+  color: #a65335;
+  font-weight: 700;
+}
+
 @media (max-width: 36rem) {
   .page-shell {
     padding: 1rem;
   }
 
   .intro {
+    padding: 2rem;
+  }
+
+  .form-panel {
     padding: 2rem;
   }
 }

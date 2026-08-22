@@ -70,6 +70,15 @@ REDIS_PORT=6380 pnpm dev
 
 The Redis connectivity check is available at `GET /health/redis`.
 
+## Registration
+
+```text
+GET  /register
+POST /auth/register
+```
+
+Passwords are hashed with Argon2 before being stored. Login, sessions, and link
+management are reserved for later phases.
 
 ## Compile and run the project
 

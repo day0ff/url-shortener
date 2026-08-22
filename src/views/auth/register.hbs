@@ -1,0 +1,38 @@
+<section class='form-panel' aria-labelledby='page-title'>
+  <p class='eyebrow'>URL Shortener</p>
+  <h1 id='page-title'>Create an account</h1>
+
+  {{#if success}}
+    <p class='notice notice-success'>Your account has been created.</p>
+    <a class='text-link' href='/register'>Create another account</a>
+  {{else}}
+    {{#if error}}
+      <p class='notice notice-error' role='alert'>{{error}}</p>
+    {{/if}}
+    <form method='post' action='/auth/register'>
+      <label for='email'>Email</label>
+      <input
+        id='email'
+        name='email'
+        type='email'
+        value='{{email}}'
+        required
+        maxlength='320'
+        autocomplete='email'
+      />
+
+      <label for='password'>Password</label>
+      <input
+        id='password'
+        name='password'
+        type='password'
+        required
+        minlength='8'
+        maxlength='128'
+        autocomplete='new-password'
+      />
+
+      <button type='submit'>Register</button>
+    </form>
+  {{/if}}
+</section>
