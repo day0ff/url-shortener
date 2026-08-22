@@ -70,6 +70,20 @@ REDIS_PORT=6380 pnpm dev
 
 The Redis connectivity check is available at `GET /health/redis`.
 
+## Authentication
+
+Redis-backed server-side sessions:
+
+```text
+GET  /login
+POST /auth/login
+POST /auth/logout
+GET  /auth/me
+```
+
+Sessions are stored under `session:<sessionId>` with a configurable TTL. The
+browser receives an HttpOnly `sessionId` cookie.
+
 ## Registration
 
 ```text

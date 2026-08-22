@@ -24,6 +24,14 @@ describe('AppController (e2e)', () => {
       .expect(/Make every link easier to share/);
   });
 
+  it('/auth/login (GET)', () => {
+    return request(app.getHttpServer())
+      .get('/auth/login')
+      .expect(200)
+      .expect('Content-Type', /html/)
+      .expect(/Log in/);
+  });
+
   afterEach(async () => {
     await app.close();
   });
