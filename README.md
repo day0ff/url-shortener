@@ -26,13 +26,14 @@ pnpm build
 
 ## Environment
 
-Copy `.env.example` to `.env` when local configuration is needed. Infrastructure
-variables are documented now and will be wired in during later phases.
+Copy `.env.example` to `.env` when local configuration is needed. PostgreSQL
+configuration uses `DATABASE_*` variables, and Redis configuration uses
+`REDIS_*` variables.
 
 ## Docker
 
-Docker Compose currently runs the PostgreSQL service. Use the package scripts
-to manage it:
+Docker Compose runs the PostgreSQL and Redis services. Use the package scripts
+to manage them:
 
 ```bash
 pnpm docker:up
@@ -55,6 +56,20 @@ DATABASE_PORT=5433 pnpm migration:run
 pnpm migration:run
 pnpm migration:revert
 ```
+
+## Redis
+
+Redis is exposed on port `6379` by default. If that port is already in use, set
+`REDIS_PORT` to an available host port and use the same value when starting the
+application:
+
+```bash
+REDIS_PORT=6380 pnpm docker:up
+REDIS_PORT=6380 pnpm dev
+```
+
+The Redis connectivity check is available at `GET /health/redis`.
+
 
 ## Compile and run the project
 
