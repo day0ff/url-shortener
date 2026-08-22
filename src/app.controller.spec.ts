@@ -22,8 +22,8 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return the home view model', () => {
+      expect(appController.getHome()).toEqual({ title: 'URL Shortener' });
     });
   });
 });
