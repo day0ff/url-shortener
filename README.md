@@ -118,6 +118,15 @@ GET /links
 The authenticated `GET /links` page. It shows only the current
 user's links with their short URL, destination, creation date, and status.
 
+## Link editing
+
+```text
+GET  /links/:code/edit
+POST /links/:code/edit
+```
+
+The short code remains unchanged; only the destination URL can be updated.
+
 ## Link creation
 
 ```text

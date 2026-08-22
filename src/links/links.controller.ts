@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Post,
   Render,
   Req,
@@ -23,6 +24,7 @@ export class LinksController {
   async list(@Req() request: Request & { user: User }): Promise<{
     title: string;
     links: Array<{
+      code: string;
       shortUrl: string;
       originalUrl: string;
       createdAt: Date;
@@ -33,6 +35,7 @@ export class LinksController {
     return {
       title: 'Your links',
       links: links.map((link) => ({
+        code: link.code,
         shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
         originalUrl: link.originalUrl,
         createdAt: link.createdAt,
@@ -47,6 +50,26 @@ export class LinksController {
     return { title: 'Create a short link' };
   }
 
+  @Get(':code/edit')
+  @Render('links/edit')
+  async getEdit(
+    @Req() request: Request & { user: User },
+    @Param('code') code: string,
+  ): Promise<{
+    title: string;
+    link: { code: string; originalUrl: string; shortUrl: string };
+  }> {
+    const link = await this.linksService.findOwnedByCode(request.user.id, code);
+    return {
+      title: 'Edit link',
+      link: {
+        code: link.code,
+        originalUrl: link.originalUrl,
+        shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
+      },
+    };
+  }
+
   @Post()
   @Render('links/new')
   async create(
@@ -59,6 +82,33 @@ export class LinksController {
     const link = await this.linksService.create(request.user.id, createLinkDto);
     return {
       title: 'Create a short link',
+      link: {
+        code: link.code,
+        originalUrl: link.originalUrl,
+        shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
+      },
+    };
+  }
+
+  @Post(':code/edit')
+  @Render('links/edit')
+  async update(
+    @Req() request: Request & { user: User },
+    @Param('code') code: string,
+    @Body() createLinkDto: CreateLinkDto,
+  ): Promise<{
+    title: string;
+    link: { code: string; originalUrl: string; shortUrl: string };
+    success?: boolean;
+  }> {
+    const link = await this.linksService.update(
+      request.user.id,
+      code,
+      createLinkDto,
+    );
+    return {
+      title: 'Edit link',
+      success: true,
       link: {
         code: link.code,
         originalUrl: link.originalUrl,

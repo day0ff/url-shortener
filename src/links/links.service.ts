@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateLinkDto } from './dto/create-link.dto';
@@ -42,6 +42,28 @@ export class LinksService {
       where: { userId },
       order: { createdAt: 'DESC' },
     });
+  }
+
+  async findOwnedByCode(userId: string, code: string): Promise<Link> {
+    const link = await this.linksRepository.findOne({
+      where: { userId, code },
+    });
+
+    if (!link) {
+      throw new NotFoundException('Link not found.');
+    }
+
+    return link;
+  }
+
+  async update(
+    userId: string,
+    code: string,
+    createLinkDto: CreateLinkDto,
+  ): Promise<Link> {
+    const link = await this.findOwnedByCode(userId, code);
+    link.originalUrl = createLinkDto.originalUrl;
+    return this.linksRepository.save(link);
   }
 
   private async getNextId(userId: string): Promise<number> {
