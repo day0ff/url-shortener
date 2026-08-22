@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule } from '@nestjs/config';
+import { Link } from '../links/link.entity';
+import { RedisModule } from '../redis/redis.module';
+import { RedirectController } from './redirect.controller';
+import { RedirectService } from './redirect.service';
+
+@Module({
+  imports: [ConfigModule, TypeOrmModule.forFeature([Link]), RedisModule],
+  controllers: [RedirectController],
+  providers: [RedirectService],
+})
+export class RedirectModule {}

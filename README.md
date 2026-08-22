@@ -174,6 +174,16 @@ POST /links/:code/delete
 
 It removes the link row from PostgreSQL.
 
+## Short URL redirects
+
+The public `GET /:code` route checks Redis first and returns an HTTP `302`
+redirect without rendering a page. On a cache miss, it loads an active,
+non-expired link from PostgreSQL and stores its destination in Redis using
+`REDIRECT_CACHE_TTL`.
+
+Missing, inactive, or expired links render a centered `Link not found` page with
+the requested current-domain short URL and return HTTP `404`.
+
 ## Compile and run the project
 
 ```bash

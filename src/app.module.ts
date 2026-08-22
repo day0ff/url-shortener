@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { LinksModule } from './links/links.module';
+import { RedirectModule } from './redirect/redirect.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { LinksModule } from './links/links.module';
     RedisModule,
     AuthModule,
     LinksModule,
+    RedirectModule,
   ],
   controllers: [AppController],
   providers: [AppService],

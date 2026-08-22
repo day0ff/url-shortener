@@ -73,6 +73,33 @@ h1 {
   box-shadow: 12px 12px 0 #d8e1d9;
 }
 
+.not-found-panel {
+  width: min(100%, 42rem);
+  padding: 3rem;
+  border: 1px solid #c6d0c9;
+  background: #fffdf8;
+  box-shadow: 12px 12px 0 #d8e1d9;
+  text-align: center;
+}
+
+.not-found-panel h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+}
+
+.not-found-panel .lede {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.missing-url {
+  margin: 1.5rem 0 2rem;
+  color: #a65335;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .list-header {
   display: flex;
   align-items: end;
@@ -252,6 +279,10 @@ button {
   }
 
   .list-panel {
+    padding: 2rem;
+  }
+
+  .not-found-panel {
     padding: 2rem;
   }
 
