@@ -95,6 +95,16 @@ REDIS_PORT=6380 pnpm dev
 
 The Redis connectivity check is available at `GET /health/redis`.
 
+## Registration
+
+```text
+GET  /register
+POST /auth/register
+```
+
+Passwords are hashed with Argon2 before being stored. Login, sessions, and link
+management are reserved for later phases.
+
 ## Authentication
 
 Redis-backed server-side sessions:
@@ -118,15 +128,6 @@ GET /links
 The authenticated `GET /links` page. It shows only the current
 user's links with their short URL, destination, creation date, and status.
 
-## Link editing
-
-```text
-GET  /links/:code/edit
-POST /links/:code/edit
-```
-
-The short code remains unchanged; only the destination URL can be updated.
-
 ## Link creation
 
 ```text
@@ -138,15 +139,40 @@ Only absolute `http://` and `https://` URLs are accepted. Short codes are
 cryptographically random 16-character Base62 values. Link listing, editing,
 deactivation, and redirects are reserved for later phases.
 
-## Registration
+## Link editing
 
 ```text
-GET  /register
-POST /auth/register
+GET  /links/:code/edit
+POST /links/:code/edit
 ```
 
-Passwords are hashed with Argon2 before being stored. Login, sessions, and link
-management are reserved for later phases.
+The short code remains unchanged; only the destination URL can be updated.
+
+## Link deactivation
+
+```text
+POST /links/:code/deactivate
+```
+
+Deactivation sets `isActive` to `false` and keeps the database row.
+
+An owner can reactivate a deactivated link:
+
+```text
+POST /links/:code/activate
+```
+
+This sets `isActive` back to `true`.
+
+## Link deletion
+
+Permanent deletion is a separate owner-only action:
+
+```text
+POST /links/:code/delete
+```
+
+It removes the link row from PostgreSQL.
 
 ## Compile and run the project
 

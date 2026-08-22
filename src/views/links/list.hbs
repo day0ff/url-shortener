@@ -23,6 +23,22 @@
               <span class='status'>Inactive</span>
             {{/if}}
             <a class='text-link' href='/links/{{code}}/edit'>Edit</a>
+            {{#if isActive}}
+              <form method='post' action='/links/{{code}}/deactivate'>
+                <button class='action-button' type='submit'>Deactivate</button>
+              </form>
+            {{else}}
+              <form method='post' action='/links/{{code}}/activate'>
+                <button class='action-button' type='submit'>Activate</button>
+              </form>
+            {{/if}}
+            <form
+              method='post'
+              action='/links/{{code}}/delete'
+              onsubmit="return confirm('Delete this link permanently?');"
+            >
+              <button class='danger-button' type='submit'>Delete</button>
+            </form>
           </div>
         </article>
       {{/each}}

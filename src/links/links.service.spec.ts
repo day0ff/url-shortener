@@ -4,7 +4,7 @@ import { LinksService } from './links.service';
 
 describe('LinksService', () => {
   let linksRepository: jest.Mocked<
-    Pick<Repository<Link>, 'create' | 'save' | 'findOne' | 'find'>
+    Pick<Repository<Link>, 'create' | 'save' | 'findOne' | 'find' | 'remove'>
   >;
   let linksService: LinksService;
 
@@ -14,6 +14,7 @@ describe('LinksService', () => {
       save: jest.fn(),
       findOne: jest.fn(),
       find: jest.fn(),
+      remove: jest.fn(),
     };
     linksService = new LinksService(linksRepository as Repository<Link>);
   });
@@ -76,5 +77,53 @@ describe('LinksService', () => {
       where: { userId: 'user-id' },
       order: { createdAt: 'DESC' },
     });
+  });
+
+  it('deactivates an owned link without deleting it', async () => {
+    const link = {
+      userId: 'user-id',
+      id: 1,
+      code: 'a8Kx92B7Lm4Qp9Xz',
+      isActive: true,
+    } as Link;
+    linksRepository.findOne.mockResolvedValue(link);
+    linksRepository.save.mockResolvedValue(link);
+
+    const result = await linksService.deactivate('user-id', 'a8Kx92B7Lm4Qp9Xz');
+
+    expect(result).toBe(link);
+    expect(link.isActive).toBe(false);
+    expect(linksRepository.save).toHaveBeenCalledWith(link);
+  });
+
+  it('activates an owned link', async () => {
+    const link = {
+      userId: 'user-id',
+      id: 1,
+      code: 'a8Kx92B7Lm4Qp9Xz',
+      isActive: false,
+    } as Link;
+    linksRepository.findOne.mockResolvedValue(link);
+    linksRepository.save.mockResolvedValue(link);
+
+    const result = await linksService.activate('user-id', 'a8Kx92B7Lm4Qp9Xz');
+
+    expect(result).toBe(link);
+    expect(link.isActive).toBe(true);
+    expect(linksRepository.save).toHaveBeenCalledWith(link);
+  });
+
+  it('permanently deletes an owned link', async () => {
+    const link = {
+      userId: 'user-id',
+      id: 1,
+      code: 'a8Kx92B7Lm4Qp9Xz',
+    } as Link;
+    linksRepository.findOne.mockResolvedValue(link);
+    linksRepository.remove.mockResolvedValue(link);
+
+    await linksService.remove('user-id', 'a8Kx92B7Lm4Qp9Xz');
+
+    expect(linksRepository.remove).toHaveBeenCalledWith(link);
   });
 });

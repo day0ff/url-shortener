@@ -66,6 +66,23 @@ export class LinksService {
     return this.linksRepository.save(link);
   }
 
+  async deactivate(userId: string, code: string): Promise<Link> {
+    const link = await this.findOwnedByCode(userId, code);
+    link.isActive = false;
+    return this.linksRepository.save(link);
+  }
+
+  async activate(userId: string, code: string): Promise<Link> {
+    const link = await this.findOwnedByCode(userId, code);
+    link.isActive = true;
+    return this.linksRepository.save(link);
+  }
+
+  async remove(userId: string, code: string): Promise<void> {
+    const link = await this.findOwnedByCode(userId, code);
+    await this.linksRepository.remove(link);
+  }
+
   private async getNextId(userId: string): Promise<number> {
     const latestLink = await this.linksRepository.findOne({
       where: { userId },

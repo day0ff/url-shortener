@@ -139,6 +139,18 @@ form {
   margin-top: 2rem;
 }
 
+.link-actions form {
+  display: inline;
+  margin: 0;
+}
+
+.link-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
 label {
   color: #53645f;
   font:
@@ -204,6 +216,20 @@ button {
 .copy-button {
   padding: 0.5rem 0.7rem;
   font-size: 0.78rem;
+}
+
+.danger-button {
+  padding: 0;
+  color: #a65335;
+  background: transparent;
+  font-size: 0.8rem;
+}
+
+.action-button {
+  padding: 0;
+  color: #53645f;
+  background: transparent;
+  font-size: 0.8rem;
 }
 
 .copy-status {

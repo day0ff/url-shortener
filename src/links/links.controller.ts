@@ -6,9 +6,10 @@ import {
   Post,
   Render,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
 import { User } from '../users/user.entity';
 import { CreateLinkDto } from './dto/create-link.dto';
@@ -115,5 +116,35 @@ export class LinksController {
         shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
       },
     };
+  }
+
+  @Post(':code/deactivate')
+  async deactivate(
+    @Req() request: Request & { user: User },
+    @Param('code') code: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.linksService.deactivate(request.user.id, code);
+    response.redirect('/links');
+  }
+
+  @Post(':code/activate')
+  async activate(
+    @Req() request: Request & { user: User },
+    @Param('code') code: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.linksService.activate(request.user.id, code);
+    response.redirect('/links');
+  }
+
+  @Post(':code/delete')
+  async remove(
+    @Req() request: Request & { user: User },
+    @Param('code') code: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.linksService.remove(request.user.id, code);
+    response.redirect('/links');
   }
 }
