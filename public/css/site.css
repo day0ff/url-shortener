@@ -90,6 +90,10 @@ input {
   font: inherit;
 }
 
+input::placeholder {
+  color: #87958e;
+}
+
 button {
   padding: 0.85rem 1rem;
   border: 0;
@@ -119,6 +123,25 @@ button {
 .text-link {
   color: #a65335;
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.short-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.copy-button {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.copy-status {
+  min-height: 1.4em;
+  color: #53645f;
+  font-size: 0.9rem;
 }
 
 @media (max-width: 36rem) {

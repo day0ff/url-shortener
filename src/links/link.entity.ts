@@ -17,7 +17,7 @@ export class Link {
   @PrimaryColumn({ type: 'integer' })
   id!: number;
 
-  @Column({ unique: true, length: 7 })
+  @Column({ unique: true, length: 16 })
   code!: string;
 
   @Column({ type: 'text' })
@@ -35,7 +35,6 @@ export class Link {
   @Column({ default: true })
   isActive!: boolean;
 
-  // Настройка связи и внешнего ключа (Foreign Key)
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'userId' })
   user!: User;

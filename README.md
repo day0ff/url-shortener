@@ -50,10 +50,35 @@ DATABASE_PORT=5433 pnpm docker:up
 DATABASE_PORT=5433 pnpm migration:run
 ```
 
-## Database migrations
+## Database Migrations
+
+This project uses TypeORM for database migrations.
+
+### Generate a New Migration
+
+Whenever you update your TypeORM entities (e.g., changing column lengths or adding fields), you need to generate a migration file.
+
+Run the following command, replacing `YourMigrationName` with a descriptive name in PascalCase (e.g., `UpdateLinkCodeLength`):
+
+```bash
+pnpm migration:generate -- YourMigrationName
+```
+
+*Note: The `--` separator is required by `pnpm` to safely append your migration name to the file path configured in `package.json`.*
+
+### Run Pending Migrations
+
+To apply all pending migrations to your database schema, run:
 
 ```bash
 pnpm migration:run
+```
+
+### Revert the Last Migration
+
+If you need to undo the most recent migration, run:
+
+```bash
 pnpm migration:revert
 ```
 
@@ -83,6 +108,17 @@ GET  /auth/me
 
 Sessions are stored under `session:<sessionId>` with a configurable TTL. The
 browser receives an HttpOnly `sessionId` cookie.
+
+## Link creation
+
+```text
+GET  /links/new
+POST /links
+```
+
+Only absolute `http://` and `https://` URLs are accepted. Short codes are
+cryptographically random 16-character Base62 values. Link listing, editing,
+deactivation, and redirects are reserved for later phases.
 
 ## Registration
 

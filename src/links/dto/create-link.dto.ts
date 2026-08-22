@@ -1,0 +1,9 @@
+import { IsUrl } from 'class-validator';
+
+export class CreateLinkDto {
+  @IsUrl({
+    protocols: ['http', 'https'],
+    require_protocol: true,
+  })
+  originalUrl!: string;
+}

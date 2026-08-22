@@ -1,0 +1,33 @@
+<section class='form-panel' aria-labelledby='page-title'>
+  <p class='eyebrow'>Links</p>
+  <h1 id='page-title'>Create a short link</h1>
+
+  {{#if link}}
+    <p class='notice notice-success'>Your short link is ready.</p>
+    <p class='short-link-row'>
+      <a class='text-link' href='{{link.shortUrl}}'>{{link.shortUrl}}</a>
+      <button
+        class='copy-button'
+        type='button'
+        data-copy-url='{{link.shortUrl}}'
+      >Copy</button>
+    </p>
+    <p class='lede'>{{link.originalUrl}}</p>
+    <p class='copy-status' role='status' aria-live='polite'></p>
+    <a class='text-link' href='/links/new'>Create another link</a>
+    <script src="/js/copy-short-link.js"></script>
+  {{else}}
+    <form method='post' action='/links'>
+      <label for='originalUrl'>Destination URL</label>
+      <input
+        id='originalUrl'
+        name='originalUrl'
+        type='url'
+        placeholder='https://example.com/your-page'
+        required
+        autocomplete='url'
+      />
+      <button type='submit'>Create short link</button>
+    </form>
+  {{/if}}
+</section>
