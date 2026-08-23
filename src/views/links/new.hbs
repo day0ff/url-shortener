@@ -1,22 +1,32 @@
-<section class='form-panel' aria-labelledby='page-title'>
-  <p class='eyebrow'>Links</p>
-  <h1 id='page-title'>Create a short link</h1>
-
+<main class="main">
   {{#if link}}
-    <p class='notice notice-success'>Your short link is ready.</p>
-    <p class='short-link-row'>
-      <a class='text-link' href='{{link.shortUrl}}'>{{link.shortUrl}}</a>
-      <button
-        class='copy-button'
-        type='button'
-        data-copy-url='{{link.shortUrl}}'
-      >Copy</button>
-    </p>
-    <p class='lede'>{{link.originalUrl}}</p>
-    <p class='copy-status' role='status' aria-live='polite'></p>
-    <a class='text-link' href='/links/new'>Create another link</a>
+    <h1 class="index__title">Your short link is ready. ⚡</h1>
+    <p class="index__subtitle">Copy and share your new shortened URL.</p>
+    <div class="content">
+      <div class="short-link__card">
+        <div class="short-link-row">
+          <a class="short-url" href='{{link.shortUrl}}'>{{link.shortUrl}}</a>
+          <span>🔗</span>
+          <button
+            class='btn btn--ghost'
+            type='button'
+            data-copy-url='{{link.shortUrl}}'
+          >Copy
+          </button>
+        </div>
+      </div>
+      <form class="url-form" onsubmit="event.preventDefault();">
+        <input type="url" class="url-form__input" value="{{link.originalUrl}}" />
+      </form>
+      <div class="short-link-row">
+        <a class="btn btn--secondary" href='/links'>My Links 📁</a>
+        <a class="btn btn--primary" href='/links/new'>Create another link</a>
+      </div>
+    </div>
     <script src='/js/copy-short-link.js'></script>
   {{else}}
+    <h1 class="index__title">Shorten your link 🔗</h1>
+    <p class="index__subtitle">Paste your long URL to create a clean link.</p>
     {{> links/create }}
   {{/if}}
-</section>
+</main>

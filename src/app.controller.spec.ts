@@ -23,7 +23,10 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should return the home view model', () => {
-      expect(appController.getHome()).toEqual({ title: 'URL Shortener' });
+      expect(appController.getHome()).toEqual({
+        title: 'URL Shortener',
+        idempotencyKey: expect.any(String),
+      });
     });
   });
 });

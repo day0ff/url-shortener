@@ -70,6 +70,7 @@ export class AuthController {
     try {
       const { sessionId } = await this.authService.login(loginDto);
       response.setHeader('Set-Cookie', this.createSessionCookie(sessionId));
+      response.redirect('/links');
       return { title: 'Log in', success: true };
     } catch (error) {
       return {

@@ -69,7 +69,10 @@ input { font-family: inherit; }
 }
 .page__flow {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100dvh;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
@@ -357,7 +360,6 @@ time,
 form {
   display: grid;
   gap: 0.65rem;
-  margin-top: 2rem;
 }
 
 .link-actions form {
@@ -405,6 +407,13 @@ button {
     sans-serif;
 }
 
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
 .notice {
   padding: 0.8rem 1rem;
   line-height: 1.4;
@@ -431,6 +440,16 @@ button {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.short-link__card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  background: #fff;
+  border-radius: var(--r-lg);
+  padding: 8px 24px;
+  box-shadow: var(--shadow-lg);
 }
 
 .copy-button {
@@ -494,6 +513,16 @@ button {
   align-items: center;
   padding: 12px 48px;
 }
+.header div{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.header form {
+  display: block;
+  margin: 0;
+}
 .header a{
   font-weight: bolder;
   color: hsl(from var(--c-indigo) h s 40% / 1);
@@ -534,18 +563,34 @@ button {
   overflow: hidden;
   border: 3px solid transparent;
 }
+.btn[disabled]{
+  cursor: default;
+}
 .btn:active { transform: translateY(1px); }
 
-.btn--primary {
+.btn--primary, a.btn--primary  {
   background: var(--c-indigo);
   color: #fff;
   border-color: var(--c-indigo);
-  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 2px 4px hsl(from var(--c-indigo) h s 25% / 1);
 }
-.btn--primary:hover {
+.btn--primary:not([disabled]):hover {
   background: var(--c-pink);
   border-color: var(--c-pink);
-  box-shadow: 0 12px 28px rgba(236, 72, 153, 0.45);
+  box-shadow: 0 4px 8px hsl(from var(--c-pink) h s 25% / 1);
+  transform: translateY(-2px);
+}
+
+.btn--secondary, a.btn--secondary  {
+  background: var(--c-orange);
+  border-color: var(--c-orange);
+  color: #fff;
+  box-shadow: 0 2px 4px hsl(from var(--c-orange) h s 25% / 1);
+}
+.btn--secondary:not([disabled]):hover {
+  background: var(--c-red);
+  border-color: var(--c-red);
+  box-shadow: 0 2px 4px hsl(from var(--c-red) h s 25% / 1);
   transform: translateY(-2px);
 }
 
@@ -554,7 +599,7 @@ button {
   color: var(--c-indigo);
   border-color: var(--c-indigo);
 }
-.btn--ghost:hover {
+.btn--ghost:not([disabled]):hover {
   background: var(--c-indigo);
   color: #fff;
   border-color: var(--c-indigo);
@@ -567,7 +612,7 @@ button {
   border-color: var(--c-red);
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3);
 }
-.btn--danger:hover {
+.btn--danger:not([disabled]):hover {
   background: #dc2626;
   border-color: #dc2626;
   transform: translateY(-2px);
@@ -578,7 +623,7 @@ button {
   color: #fff;
   border-color: var(--c-green);
 }
-.btn--success:hover {
+.btn--success:not([disabled]):hover {
   background: #059669;
   border-color: #059669;
   transform: translateY(-2px);
@@ -602,7 +647,7 @@ button {
 /* ============================================
    PAGE 1 — INDEX (MAIN)
    ============================================ */
-.index__hero {
+.main {
   position: relative;
   z-index: 2;
   display: flex;
@@ -687,7 +732,10 @@ button {
   transform: translateY(-2px);
   box-shadow: 0 12px 28px rgba(236, 72, 153, 0.45);
 }
-
+.short-url{
+  color: var(--c-indigo);
+  font-weight: bold;
+}
 .index__stats {
   display: flex;
   gap: 40px;
@@ -812,6 +860,10 @@ button {
   color: var(--c-text-muted);
   margin-bottom: 28px;
   font-size: 0.95rem;
+}
+.auth__card .sub-error {
+  color: var(--c-red);
+  font-weight: bold;
 }
 
 .field { margin-bottom: 18px; }

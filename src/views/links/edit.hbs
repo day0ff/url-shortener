@@ -1,28 +1,45 @@
-<section class='form-panel' aria-labelledby='page-title'>
-  <p class='eyebrow'>Links</p>
-  <h1 id='page-title'>Edit link</h1>
-
-  {{#if success}}
-    <p class='notice notice-success'>Your link has been updated.</p>
+<main class="main">
+  {{#if link}}
+    <h1 class="index__title">Refine your link ⚡</h1>
+    {{#if success}}
+      <p class='index__subtitle'style="color: var(--c-pink); font-weight: bold">Your link has been updated.</p>
+    {{else}}
+      <p class="index__subtitle">Edit the destination URL. Changes apply instantly.</p>
+    {{/if}}
+    <div class="content">
+      <div class="short-link__card">
+        <div class="short-link-row">
+          <a class="short-url" href='{{link.shortUrl}}'>{{link.shortUrl}}</a>
+          <span>🔗</span>
+          <button
+            class='btn btn--ghost'
+            type='button'
+            data-copy-url='{{link.shortUrl}}'
+          >Copy
+          </button>
+        </div>
+      </div>
+      <form class="url-form" method='post' action='/links/{{link.code}}/edit'>
+        <input
+          id='originalUrl'
+          name='originalUrl'
+          class="url-form__input"
+          type='url'
+          value='{{link.originalUrl}}'
+          required
+          autocomplete='url'
+        />
+        <button class="url-form__btn" type='submit'>Save 🛠️</button>
+      </form>
+      <div class="short-link-row">
+        <a class="btn btn--secondary" href='/links'>My Links 📁</a>
+        <a class="btn btn--primary" href='/links'>Cancel</a>
+      </div>
+    </div>
+    <script src='/js/copy-short-link.js'></script>
+  {{else}}
+    <h1 class="index__title">Shorten your link 🔗</h1>
+    <p class="index__subtitle">Paste your long URL to create a clean link.</p>
+    {{> links/create }}
   {{/if}}
-
-  <p class='short-link-row'>
-    <span class='status'>Short URL</span>
-    <a class='text-link' href='{{link.shortUrl}}'>{{link.shortUrl}}</a>
-  </p>
-
-  <form method='post' action='/links/{{link.code}}/edit'>
-    <label for='originalUrl'>Destination URL</label>
-    <input
-      id='originalUrl'
-      name='originalUrl'
-      type='url'
-      value='{{link.originalUrl}}'
-      required
-      autocomplete='url'
-    />
-    <button type='submit'>Save changes</button>
-  </form>
-
-  <p><a class='text-link' href='/links'>Back to your links</a></p>
-</section>
+</main>

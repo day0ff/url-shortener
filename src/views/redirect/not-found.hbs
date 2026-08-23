@@ -1,7 +1,8 @@
-<section class='not-found-panel' aria-labelledby='page-title'>
-  <p class='eyebrow'>URL Shortener</p>
-  <h1 id='page-title'>Link not found</h1>
-  <p class='lede'>This short link is unavailable or no longer active.</p>
-  <p class='missing-url'>{{shortUrl}}</p>
-  <a class='button-link' href='/'>Back to home</a>
-</section>
+<main class="main">
+  <h1 class="index__title">Link not found 🔍</h1>
+  <p class="index__subtitle">We couldn't find this link. It might have expired or been deleted.</p>
+  <form class="url-form" onsubmit="event.preventDefault();">
+    <input type="url" class="url-form__input" value="{{shortUrl}}" />
+    <a href="/links" class="btn btn--ghost">Back to home 🛸</a>
+  </form>
+</main>
