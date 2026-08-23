@@ -1,5 +1,12 @@
-<section class='intro' aria-labelledby='page-title'>
-  <p class='eyebrow'>URL Shortener</p>
-  <h1 id='page-title'>Make every link easier to share.</h1>
-  <p class='lede'>The application is ready for its server-rendered interface.</p>
-</section>
+<main class="index__hero">
+  <h1 class="index__title"><span class="accent">Shorten your links,</span><br/><span class="rest">amplify your reach.</span></h1>
+  <p class="index__subtitle">Transform long, unwieldy URLs into clean, trackable short links in a single click. Beautifully simple. Powerful under the hood.</p>
+  {{#if user}}
+    {{> links/create }}
+  {{else}}
+    <form class="url-form" onsubmit="event.preventDefault();">
+      <input type="url" class="url-form__input" placeholder="Paste your long URL here..." required />
+      <a href="/login" class="url-form__btn">Shorten ✨</a>
+    </form>
+  {{/if}}
+</main>

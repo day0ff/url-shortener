@@ -1,0 +1,13 @@
+<form class="url-form" method='post' action='/links' data-single-submit>
+  <input type='hidden' name='idempotencyKey' value='{{idempotencyKey}}' />
+  <input
+    id='originalUrl'
+    name='originalUrl'
+    class="url-form__input"
+    type="url"
+    placeholder="Paste your long URL here..."
+    autocomplete='url'
+  />
+  <button class="url-form__btn" type='submit'>Shorten ✨</button>
+</form>
+<script src='/js/prevent-double-submit.js' defer></script>

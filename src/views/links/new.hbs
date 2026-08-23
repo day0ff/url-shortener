@@ -17,19 +17,6 @@
     <a class='text-link' href='/links/new'>Create another link</a>
     <script src='/js/copy-short-link.js'></script>
   {{else}}
-    <form method='post' action='/links' data-single-submit>
-      <input type='hidden' name='idempotencyKey' value='{{idempotencyKey}}' />
-      <label for='originalUrl'>Destination URL</label>
-      <input
-        id='originalUrl'
-        name='originalUrl'
-        type='url'
-        placeholder='https://example.com/your-page'
-        required
-        autocomplete='url'
-      />
-      <button type='submit'>Create short link</button>
-    </form>
-    <script src='/js/prevent-double-submit.js' defer></script>
+    {{> links/create }}
   {{/if}}
 </section>

@@ -1,18 +1,15 @@
 import { Controller, Get, Render } from '@nestjs/common';
-import { AppService } from './app.service';
 import { RedisService } from './redis/redis.service';
+import { randomUUID } from 'node:crypto';
 
 @Controller()
 export class AppController {
-  constructor(
-    private readonly appService: AppService,
-    private readonly redisService: RedisService,
-  ) {}
+  constructor(private readonly redisService: RedisService) {}
 
   @Get()
   @Render('home')
-  getHome(): { title: string } {
-    return { title: 'URL Shortener' };
+  getHome(): { title: string; idempotencyKey: string } {
+    return { title: 'URL Shortener', idempotencyKey: randomUUID() };
   }
 
   @Get('health')
