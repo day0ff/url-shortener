@@ -1,39 +1,291 @@
 # URL Shortener
 
-## Project setup
+A small URL-shortening service built as a monolithic NestJS application with
+server-side rendered Handlebars pages.
+
+Users can register, authenticate, create short URLs, manage their links, and
+redirect visitors to the original destinations.
+
+## Architecture
+
+The application follows a simple monolithic architecture:
+
+- **NestJS** — application server and business logic
+- **Handlebars** — server-side rendered UI
+- **PostgreSQL** — persistent source of truth
+- **Redis** — server-side sessions and redirect cache
+- **TypeORM** — PostgreSQL ORM and migrations
+
+There is no separate frontend application. The browser communicates directly
+with the NestJS server.
+
+### Architecture diagram
+
+```text
+                                ┌─────────────────────┐
+                                │       Browser       │
+                                └──────────┬──────────┘
+                                           │
+                                      HTTP / HTTPS
+                                           │
+                                           ▼
+                         ┌──────────────────────────────┐
+                         │           NestJS             │
+                         │                              │
+                         │  ┌────────────────────────┐  │
+                         │  │      Controllers       │  │
+                         │  │                        │  │
+                         │  │ Auth │ Links │ Redirect│  │
+                         │  └───────────┬────────────┘  │
+                         │              │               │
+                         │  ┌───────────▼────────────┐  │
+                         │  │       Services         │  │
+                         │  │                        │  │
+                         │  │ Auth │ Links │ Redirect│  │
+                         │  └───────┬────────┬───────┘  │
+                         │          │        │          │
+                         │  ┌───────▼───┐ ┌──▼───────┐  │
+                         │  │ Handlebars│ │   Auth   │  │
+                         │  │   Views   │ │  Guard   │  │
+                         │  └───────────┘ └────┬─────┘  │
+                         └──────────┬──────────┼────────┘
+                                    │          │
+                       ┌────────────┘          └────────────┐
+                       │                                    │
+                       ▼                                    ▼
+             ┌─────────────────────┐             ┌─────────────────────┐
+             │     PostgreSQL      │             │        Redis        │
+             │                     │             │                     │
+             │  Source of truth    │             │  Server-side        │
+             │                     │             │  sessions           │
+             │  ┌───────────────┐  │             │                     │
+             │  │    users      │  │             │  session:<id>       │
+             │  ├───────────────┤  │             │       ↓             │
+             │  │    links      │  │             │    userId           │
+             │  └───────────────┘  │             │                     │
+             │                     │             │  Redirect cache     │
+             └─────────────────────┘             │                     │
+                                                 │  link:<code>        │
+                                                 │       ↓             │
+                                                 │   originalUrl       │
+                                                 └─────────────────────┘
+```
+
+### Data ownership
+
+PostgreSQL is the **source of truth** for users and links.
+
+Redis contains temporary/derived data:
+
+- authenticated user sessions;
+- cached link destinations.
+
+Redis data can be lost and rebuilt from PostgreSQL.
+
+### Redirect path
+
+The redirect path is optimized for speed:
+
+```text
+GET /<code>
+      │
+      ▼
+    Redis
+      │
+      ├── HIT ─────► HTTP 302
+      │
+      └── MISS
+           │
+           ▼
+      PostgreSQL
+           │
+           ▼
+         Redis
+           │
+           ▼
+        HTTP 302
+```
+
+The redirect endpoint does not render a Handlebars page.
+The redirect endpoint does not display the Handlebars page if a link is found, otherwise the page not-found will be rendered.
+
+## Technology Stack
+
+| Component | Technology |
+|-----------|------------|
+| Runtime | Node.js |
+| Language | TypeScript |
+| Package manager | pnpm |
+| Backend | NestJS |
+| Templates | Handlebars |
+| Database | PostgreSQL |
+| ORM | TypeORM |
+| Cache / sessions | Redis |
+| Testing | Jest |
+| Containers | Docker Compose |
+| Code quality | ESLint + Prettier |
+
+## Features
+
+### Authentication
+
+- User registration
+- User login
+- User logout
+- Server-side sessions
+- Session expiration
+- Protected routes
+- Per-user link ownership
+
+Authentication uses Redis-backed server-side sessions rather than JWT.
+
+### Link management
+
+Authenticated users can:
+
+- create short URLs;
+- view their own links;
+- edit destination URLs;
+- deactivate links;
+- reactivate links;
+- permanently delete links.
+
+Users cannot access or modify links belonging to other users.
+
+### Short URL generation
+
+Short codes are generated using a cryptographically secure Base62 generator.
+
+The current implementation generates 16-character codes.
+
+Example:
+
+```text
+https://shortenere.example/3cZ6IcMHIABAIAU1
+```
+
+The database enforces uniqueness of short codes. If a collision occurs, a new
+code is generated and the operation is retried.
+
+### URL validation
+
+Only absolute `http://` and `https://` URLs are accepted.
+
+Unsafe schemes such as the following are rejected:
+
+```text
+javascript:
+data:
+file:
+```
+
+## Prerequisites
+
+Make sure the following are installed:
+
+- Node.js
+- pnpm
+- Docker
+- Docker Compose
+
+## Project Setup
+
+Install dependencies:
 
 ```bash
 pnpm install
 ```
 
-## Development
+Copy the example environment file:
 
 ```bash
-pnpm docker:up
-pnpm migration:run
-pnpm dev
+cp .env.example .env
 ```
 
-The application listens on `http://localhost:3000` by default. The health check
-is available at `GET /health` and returns `{ "status": "ok" }`.
-
-## Checks
-
-```bash
-pnpm lint
-pnpm build
-```
+Adjust the environment variables if necessary.
 
 ## Environment
 
-Copy `.env.example` to `.env` when local configuration is needed. PostgreSQL
-configuration uses `DATABASE_*` variables, and Redis configuration uses
-`REDIS_*` variables.
+The application is configured through environment variables.
+
+The main configuration groups are:
+
+```text
+DATABASE_*
+REDIS_*
+SESSION_TTL
+REDIRECT_CACHE_TTL
+SHORT_URL_BASE
+```
+
+For local development, copy `.env.example` to `.env`.
+
+## Local Development
+
+### 1. Start infrastructure
+
+Start PostgreSQL and Redis:
+
+```bash
+pnpm docker:up
+```
+
+Check running containers:
+
+```bash
+pnpm docker:ps
+```
+
+### 2. Run database migrations
+
+```bash
+pnpm migration:run
+```
+
+### 3. Start the application
+
+```bash
+pnpm start:dev
+```
+
+The application listens on:
+
+```text
+http://localhost:3000
+```
+
+by default.
+
+Health check:
+
+```text
+GET /health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+Redis health check:
+
+```text
+GET /health/redis
+```
 
 ## Docker
 
-Docker Compose runs the PostgreSQL and Redis services. Use the package scripts
-to manage them:
+Docker Compose provides the local infrastructure required by the application:
+
+```text
+PostgreSQL
+Redis
+```
+
+Available commands:
 
 ```bash
 pnpm docker:up
@@ -42,72 +294,115 @@ pnpm docker:logs
 pnpm docker:down
 ```
 
-The database is exposed on port `5432` by default. If that port is already in
-use, set `DATABASE_PORT` to an available host port before starting the service:
+### PostgreSQL port
+
+PostgreSQL uses port `5432` by default.
+
+Run migrations using the same port:
 
 ```bash
-DATABASE_PORT=5433 pnpm docker:up
-DATABASE_PORT=5433 pnpm migration:run
+DATABASE_PORT=5432 pnpm migration:run
+```
+
+### Redis port
+
+Redis uses port `6379` by default.
+
+```bash
+REDIS_PORT=6379 pnpm docker:up
+```
+
+Start the application using the same Redis port:
+
+```bash
+REDIS_PORT=6379 pnpm start:dev
 ```
 
 ## Database Migrations
 
-This project uses TypeORM for database migrations.
+The project uses TypeORM migrations to manage the PostgreSQL schema.
 
-### Generate a New Migration
-
-Whenever you update your TypeORM entities (e.g., changing column lengths or adding fields), you need to generate a migration file.
-
-Run the following command, replacing `YourMigrationName` with a descriptive name in PascalCase (e.g., `UpdateLinkCodeLength`):
-
-```bash
-pnpm migration:generate -- YourMigrationName
-```
-
-_Note: The `--` separator is required by `pnpm` to safely append your migration name to the file path configured in `package.json`._
-
-### Run Pending Migrations
-
-To apply all pending migrations to your database schema, run:
+### Run pending migrations
 
 ```bash
 pnpm migration:run
 ```
 
-### Revert the Last Migration
+### Generate a migration
 
-If you need to undo the most recent migration, run:
+After changing TypeORM entities, generate a migration:
+
+```bash
+pnpm migration:generate -- YourMigrationName
+```
+
+For example:
+
+```bash
+pnpm migration:generate -- UpdateLinkCodeLength
+```
+
+The `--` separator is required by pnpm to safely pass the migration name to
+the configured TypeORM command.
+
+### Revert the last migration
 
 ```bash
 pnpm migration:revert
 ```
 
-## Redis
+Database schema changes should be committed together with their migrations.
 
-Redis is exposed on port `6379` by default. If that port is already in use, set
-`REDIS_PORT` to an available host port and use the same value when starting the
-application:
+## Application Routes
 
-```bash
-REDIS_PORT=6380 pnpm docker:up
-REDIS_PORT=6380 pnpm dev
-```
-
-The Redis connectivity check is available at `GET /health/redis`.
-
-## Registration
+### Public routes
 
 ```text
-GET  /register
+GET /health
+GET /health/redis
+
+GET /register
 POST /auth/register
+
+GET /login
+POST /auth/login
+
+GET /:code
 ```
 
-Passwords are hashed with Argon2 before being stored. Login, sessions, and link
-management are reserved for later phases.
+### Authenticated routes
+
+```text
+POST /auth/logout
+GET  /auth/me
+
+GET  /links
+GET  /links/new
+POST /links
+
+GET  /links/:code/edit
+POST /links/:code/edit
+
+POST /links/:code/activate
+POST /links/:code/deactivate
+POST /links/:code/delete
+```
 
 ## Authentication
 
-Redis-backed server-side sessions:
+Authentication uses **server-side Redis sessions**.
+
+After successful login, the server creates an opaque session ID:
+
+```text
+session:<sessionId> → userId
+```
+
+The browser receives the session ID in an HttpOnly cookie.
+
+The session has a configurable TTL.
+
+Authentication endpoints:
 
 ```text
 GET  /login
@@ -116,108 +411,274 @@ POST /auth/logout
 GET  /auth/me
 ```
 
-Sessions are stored under `session:<sessionId>` with a configurable TTL. The
-browser receives an HttpOnly `sessionId` cookie.
+Passwords are hashed with Argon2 before being stored in PostgreSQL.
 
-## User link list
+Plaintext passwords are never stored.
+
+### Authorization
+
+Link management is restricted to the authenticated owner.
+
+For example:
+
+```text
+User A
+  │
+  ├── Link 1
+  └── Link 2
+
+User B
+  │
+  └── Link 3
+```
+
+User A can manage Link 1 and Link 2, but cannot access or modify Link 3.
+
+Authorization is enforced on the server and does not depend on frontend behavior.
+
+## Link Management
+
+### List links
 
 ```text
 GET /links
 ```
 
-The authenticated `GET /links` page. It shows only the current
-user's links with their short URL, destination, creation date, and status.
+Displays the authenticated user's links, including:
 
-## Link creation
+- destination URL;
+- short URL;
+- creation date;   // not implemented
+- clicks;          // not implemented
+- status;
+- actions.
+
+Only links belonging to the current user are returned.
+
+### Create a link
 
 ```text
 GET  /links/new
 POST /links
 ```
 
-Only absolute `http://` and `https://` URLs are accepted. Short codes are
-cryptographically random 16-character Base62 values. Link listing, editing,
-deactivation, and redirects are reserved for later phases.
+The destination must be an absolute `http://` or `https://` URL.
 
-## Link editing
+The create form uses an idempotency key so that repeated submissions of the
+same form do not create duplicate links.
+
+The create button is disabled after the first submission to prevent accidental
+double-clicks in the browser.
+
+### Edit a link
 
 ```text
 GET  /links/:code/edit
 POST /links/:code/edit
 ```
 
-The short code remains unchanged; only the destination URL can be updated.
+Only the destination URL can be changed.
 
-## Link deactivation
+The short code remains unchanged.
+
+### Deactivate a link
 
 ```text
 POST /links/:code/deactivate
 ```
 
-Deactivation sets `isActive` to `false` and keeps the database row.
+Deactivation sets:
 
-An owner can reactivate a deactivated link:
+```text
+isActive = false
+```
+
+The database row is preserved.
+
+A deactivated link cannot be used for redirects.
+
+### Reactivate a link
 
 ```text
 POST /links/:code/activate
 ```
 
-This sets `isActive` back to `true`.
+Reactivation sets:
 
-## Link deletion
+```text
+isActive = true
+```
 
-Permanent deletion is a separate owner-only action:
+### Delete a link
 
 ```text
 POST /links/:code/delete
 ```
 
-It removes the link row from PostgreSQL.
+Deletion permanently removes the link from PostgreSQL.
 
-## Cache synchronization
+## Redirects and Cache
 
-Link mutations persist to PostgreSQL first, then synchronize the Redis
-`link:<code>` cache. Creation, editing, and activation write the destination;
-deactivation and deletion remove the cache entry. Redis failures do not undo or
-hide a successful PostgreSQL mutation.
+Public short URLs use:
 
-## Short URL redirects
-
-The public `GET /:code` route checks Redis first and returns an HTTP `302`
-redirect without rendering a page. On a cache miss, it loads an active,
-non-expired link from PostgreSQL and stores its destination in Redis using
-`REDIRECT_CACHE_TTL`.
-
-Link creation forms include an idempotency key, so repeated submissions of the
-same form reuse the original link instead of creating another database row.
-The create button is disabled after the first submit to prevent accidental
-double-clicks in the browser.
-
-Missing, inactive, or expired links render a centered `Link not found` page with
-the requested current-domain short URL and return HTTP `404`.
-
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+```text
+GET /:code
 ```
 
-## Run tests
+A successful redirect returns:
+
+```text
+HTTP 302 Found
+Location: <original URL>
+```
+
+No intermediate page is rendered.
+
+### Cache lookup
+
+Redis is checked first:
+
+```text
+link:<code> → originalUrl
+```
+
+On a cache hit:
+
+```text
+Redis
+  ↓
+HTTP 302
+```
+
+On a cache miss:
+
+```text
+Redis
+  ↓
+PostgreSQL
+  ↓
+Redis SET
+  ↓
+HTTP 302
+```
+
+Only active and non-expired links can be redirected.
+
+Missing, inactive, or expired links return HTTP `404` and render a centered
+`Link not found` page.
+
+The page displays the requested short URL using the current domain.
+
+### Cache synchronization
+
+PostgreSQL is updated first and remains the source of truth.
+
+After a successful mutation, Redis is synchronized:
+
+| Operation | PostgreSQL | Redis |
+|-----------|------------|-------|
+| Create | Insert | Set |
+| Edit | Update | Update |
+| Activate | Update | Set |
+| Deactivate | Update | Delete |
+| Delete | Delete | Delete |
+
+Redis failures do not roll back or hide a successful PostgreSQL mutation.
+
+The redirect cache uses the configurable `REDIRECT_CACHE_TTL`.
+
+## Testing
+
+Run unit tests:
 
 ```bash
-# unit tests
-$ pnpm run test
+pnpm test
+```
 
-# e2e tests
-$ pnpm run test:e2e
+Run end-to-end tests:
 
-# test coverage
-$ pnpm run test:cov
+```bash
+pnpm test:e2e
+```
+
+Run tests with coverage:
+
+```bash
+pnpm test:cov
+```
+
+The e2e test suite should use a dedicated test database and Redis instance
+rather than the normal development database.
+
+## Checks
+
+Run linting:
+
+```bash
+pnpm lint
+```
+
+Build the application:
+
+```bash
+pnpm build
+```
+
+A typical verification sequence is:
+
+```bash
+pnpm lint
+pnpm test
+pnpm test:e2e
+pnpm build
+```
+
+## Running the Application
+
+### Development
+
+```bash
+pnpm start:dev
+```
+
+### Standard start
+
+```bash
+pnpm start
+```
+
+### Production
+
+```bash
+pnpm start:prod
+```
+
+## Development Workflow
+
+For local development:
+
+```text
+1. Start PostgreSQL and Redis
+        ↓
+2. Run database migrations
+        ↓
+3. Start NestJS
+        ↓
+4. Open the application in the browser
+```
+
+Commands:
+
+```bash
+pnpm docker:up
+pnpm migration:run
+pnpm start:dev
+```
+
+Before committing changes:
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
 ```
