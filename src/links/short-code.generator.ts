@@ -5,18 +5,18 @@ const ALPHABET =
 export const SHORT_CODE_LENGTH = 16;
 const MAX_RANDOM_BYTE = 256 - (256 % ALPHABET.length);
 
-export function generateShortCode(): string {
+export function generateShortCode(length = SHORT_CODE_LENGTH): string {
   let code = '';
 
-  while (code.length < SHORT_CODE_LENGTH) {
-    const bytes = randomBytes(SHORT_CODE_LENGTH);
+  while (code.length < length) {
+    const bytes = randomBytes(length);
     for (const byte of bytes) {
       if (byte >= MAX_RANDOM_BYTE) {
         continue;
       }
 
       code += ALPHABET[byte % ALPHABET.length];
-      if (code.length === SHORT_CODE_LENGTH) {
+      if (code.length === length) {
         break;
       }
     }

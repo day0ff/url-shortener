@@ -41,8 +41,50 @@ export class RedisService implements OnModuleDestroy {
     return result === 'OK';
   }
 
+  async replaceIfValue(
+    key: string,
+    expected: string,
+    replacement: { value: string; ttlSeconds: number } | null,
+  ): Promise<void> {
+    await this.client.eval(
+      `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return end
+       if #ARGV == 1 then
+         redis.call('DEL', KEYS[1])
+       else
+         redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+       end`,
+      1,
+      key,
+      expected,
+      ...(replacement ? [replacement.value, replacement.ttlSeconds] : []),
+    );
+  }
+
   async delete(key: string): Promise<void> {
     await this.client.del(key);
+  }
+
+  async appendStreamValue(key: string, value: string): Promise<void> {
+    await this.client.xadd(key, '*', 'value', value);
+  }
+
+  async readStreamValues(
+    key: string,
+    after: string,
+    count: number,
+  ): Promise<{ id: string; value: string }[]> {
+    const entries = await this.client.xrange(
+      key,
+      `(${after}`,
+      '+',
+      'COUNT',
+      count,
+    );
+    return entries.map(([id, [, value]]) => ({ id, value }));
+  }
+
+  async trimStreamBefore(key: string, id: string): Promise<void> {
+    await this.client.xtrim(key, 'MINID', id);
   }
 
   async reserveRateLimit(

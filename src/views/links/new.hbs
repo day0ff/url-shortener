@@ -26,7 +26,12 @@
     <script src='/js/copy-short-link.js'></script>
   {{else}}
     <h1 class="index__title">Shorten your link 🔗</h1>
-    <p class="index__subtitle">Paste your long URL to create a clean link.</p>
-    {{> links/create }}
+    {{#if error}}
+      <p class="url-form__error" role="alert">{{error}}</p>
+      <a class="btn btn--ghost btn--ghost-white" href="/links">Back to home 🛸</a>
+    {{else}}
+      <p class="index__subtitle">Paste your long URL to create a clean link.</p>
+      {{> links/create }}
+    {{/if}}
   {{/if}}
 </main>

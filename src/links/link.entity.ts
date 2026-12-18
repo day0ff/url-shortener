@@ -20,6 +20,9 @@ export class Link {
   @Column({ unique: true, length: 16 })
   code!: string;
 
+  @Column({ type: 'bigint', default: 0 })
+  clickCount!: string;
+
   @Column({ type: 'text' })
   originalUrl!: string;
 

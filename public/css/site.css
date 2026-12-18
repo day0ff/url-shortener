@@ -599,6 +599,9 @@ button {
   color: var(--c-indigo);
   border-color: var(--c-indigo);
 }
+.btn--ghost-white {
+  background: #fff;
+}
 .btn--ghost:not([disabled]):hover {
   background: var(--c-indigo);
   color: #fff;
@@ -683,6 +686,11 @@ button {
 }
 
 /* URL input group */
+.url-form__error {
+  margin-bottom: 12px;
+  color: var(--c-red);
+}
+
 .url-form {
   display: flex;
   width: 100%;

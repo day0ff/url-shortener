@@ -7,7 +7,9 @@ import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    abortOnError: false,
+  });
   const trustedProxies = process.env.TRUSTED_PROXY_ADDRESSES?.trim();
   if (trustedProxies) {
     app.set('trust proxy', trustedProxies);
@@ -16,9 +18,13 @@ async function bootstrap() {
   app.setBaseViewsDir(join(__dirname, 'views'));
   app.setViewEngine('hbs');
   app.setLocal('layout', 'layouts/main.hbs');
-  hbs.registerPartials(join(__dirname, 'views'));
+  const handlebars = hbs as { registerPartials(directory: string): void };
+  handlebars.registerPartials(join(__dirname, 'views'));
   app.useStaticAssets(join(process.cwd(), 'public'));
   app.useGlobalFilters(new AllExceptionsFilter());
   await app.listen(process.env.PORT ?? 3000);
 }
-void bootstrap();
+void bootstrap().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`Startup failed: ${message}\n`, () => process.exit(1));
+});

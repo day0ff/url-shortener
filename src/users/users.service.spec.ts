@@ -1,4 +1,5 @@
 import * as argon2 from 'argon2';
+import { ConfigService } from '@nestjs/config';
 import { ConflictException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
@@ -15,7 +16,10 @@ describe('UsersService', () => {
       save: jest.fn(),
     };
     createdInput = undefined;
-    usersService = new UsersService(usersRepository as Repository<User>);
+    usersService = new UsersService(
+      usersRepository as Repository<User>,
+      new ConfigService(),
+    );
   });
 
   it('hashes the password and creates a normalized user', async () => {

@@ -13,7 +13,7 @@ The application follows a simple monolithic architecture:
 - **NestJS** — application server and business logic
 - **Handlebars** — server-side rendered UI
 - **PostgreSQL** — persistent source of truth
-- **Redis** — server-side sessions and redirect cache
+- **Redis** — server-side sessions, redirect cache, and link creation idempotency
 - **TypeORM** — PostgreSQL ORM and migrations
 
 There is no separate frontend application. The browser communicates directly
@@ -78,9 +78,11 @@ PostgreSQL is the **source of truth** for users and links.
 Redis contains temporary/derived data:
 
 - authenticated user sessions;
-- cached link destinations.
+- cached link destinations;
+- temporary link creation idempotency records.
 
-Redis data can be lost and rebuilt from PostgreSQL.
+Redirect cache entries can be rebuilt from PostgreSQL. Sessions and
+idempotency records expire in Redis.
 
 ### Redirect path
 
@@ -156,7 +158,8 @@ Users cannot access or modify links belonging to other users.
 
 Short codes are generated using a cryptographically secure Base62 generator.
 
-The current implementation generates 16-character codes.
+The default length is 6 characters. Changing the length affects only new codes.
+Existing short URLs continue to resolve, and changing the setting requires no migration.
 
 Example:
 
@@ -218,7 +221,25 @@ REDIRECT_CACHE_TTL
 SHORT_URL_BASE
 ```
 
-For local development, copy `.env.example` to `.env`.
+For local development, copy `.env.example` to `.env`. It includes these settings
+for a small demo.
+
+| Setting | Demo value | Accepted values | When unset |
+|---------|------------|-----------------|------------|
+| `SHORT_CODE_LENGTH` | `6` | Integer from 4 to 16 | 16 |
+| `MAX_REGISTERED_USERS` | `100` | Positive safe integer | Unlimited registrations |
+| `MAX_LINKS_PER_USER` | `20` | Positive safe integer | Unlimited links per user |
+
+Invalid values prevent startup and the error names the setting. To use a default,
+omit the variable. Use the same settings on all application instances sharing a
+database.
+
+PostgreSQL counts all registered accounts toward the registration limit and all
+stored links owned by a user toward that user's limit, including deactivated
+links. Deleting a link frees a slot. Editing or reactivating a link uses its
+existing slot. If a limit is lowered, existing accounts, links, and redirects
+are preserved. New registrations or links are blocked while usage is at or
+above the corresponding limit.
 
 ## Local Development
 
@@ -472,7 +493,7 @@ Displays the authenticated user's links, including:
 - destination URL;
 - short URL;
 - creation date;   // not implemented
-- clicks;          // not implemented
+- successful redirects counted for each link;
 - status;
 - actions.
 
@@ -591,6 +612,17 @@ Missing, inactive, or expired links return HTTP `404` and render a centered
 `Link not found` page.
 
 The page displays the requested short URL using the current domain.
+
+### Click counts
+
+After a successful GET redirect response finishes, the app queues a click in a
+Redis Stream. A background worker processes the stream in batches and stores
+the totals in PostgreSQL. Refresh **My Links** to see the latest totals.
+Existing links start at zero when the migration is applied.
+
+The worker updates the totals and stream checkpoint together, so a retried
+batch is counted once. A click can be missed if the app stops before enqueueing
+it or Redis is unavailable at that point.
 
 ### Cache synchronization
 

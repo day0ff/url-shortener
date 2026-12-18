@@ -15,6 +15,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { User } from '../users/user.entity';
 import { CreateLinkDto } from './dto/create-link.dto';
 import { CreateLinkRequestDto } from './dto/create-link-request.dto';
+import { LinkCapacityException } from './link-capacity.exception';
 import { LinksService } from './links.service';
 
 @Controller('links')
@@ -30,6 +31,7 @@ export class LinksController {
       code: string;
       shortUrl: string;
       originalUrl: string;
+      clickCount: string;
       createdAt: Date;
       isActive: boolean;
     }>;
@@ -41,6 +43,7 @@ export class LinksController {
         code: link.code,
         shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
         originalUrl: link.originalUrl,
+        clickCount: link.clickCount,
         createdAt: link.createdAt,
         isActive: link.isActive,
       })),
@@ -78,19 +81,37 @@ export class LinksController {
   async create(
     @Req() request: Request & { user: User },
     @Body() createLinkDto: CreateLinkRequestDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{
     title: string;
     link?: { code: string; originalUrl: string; shortUrl: string };
+    error?: string;
+    idempotencyKey?: string;
   }> {
-    const link = await this.linksService.create(request.user.id, createLinkDto);
-    return {
-      title: 'Create a short link',
-      link: {
-        code: link.code,
-        originalUrl: link.originalUrl,
-        shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
-      },
-    };
+    try {
+      const link = await this.linksService.create(
+        request.user.id,
+        createLinkDto,
+      );
+      return {
+        title: 'Create a short link',
+        link: {
+          code: link.code,
+          originalUrl: link.originalUrl,
+          shortUrl: `${request.protocol}://${request.get('host')}/${link.code}`,
+        },
+      };
+    } catch (error) {
+      if (!(error instanceof LinkCapacityException)) {
+        throw error;
+      }
+      response.status(error.getStatus());
+      return {
+        title: 'Create a short link',
+        error: error.message,
+        idempotencyKey: createLinkDto.idempotencyKey,
+      };
+    }
   }
 
   @Post(':code/edit')
