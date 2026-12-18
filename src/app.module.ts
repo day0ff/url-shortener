@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { LinksModule } from './links/links.module';
+import { StatisticsModule } from './statistics/statistics.module';
 import { RedirectModule } from './redirect/redirect.module';
 import { validateEnvironment } from './common/validate-environment';
 import { SessionMiddleware } from './auth/auth.session.middleware';
@@ -16,6 +17,7 @@ import { SessionMiddleware } from './auth/auth.session.middleware';
     RedisModule,
     AuthModule,
     LinksModule,
+    StatisticsModule,
     RedirectModule,
   ],
   controllers: [AppController],
@@ -23,6 +25,6 @@ import { SessionMiddleware } from './auth/auth.session.middleware';
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(SessionMiddleware).forRoutes('*');
+    consumer.apply(SessionMiddleware).exclude('api/stats').forRoutes('*');
   }
 }

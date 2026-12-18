@@ -1244,3 +1244,24 @@ button {
   .btn { padding: 10px 16px; font-size: 0.85rem; }
   .auth__tabs { flex-direction: column; }
 }
+
+/* Public statistics */
+.header .header__actions { justify-content: flex-end; flex-wrap: wrap; }
+.header__dashboard[aria-current='page'] { text-decoration: underline; }
+.public-stats { max-width: 1180px; margin-inline: auto; }
+.public-stats__notice { color: var(--c-text-muted); margin-bottom: 12px; }
+.public-stats__notice:empty { display: none; }
+.public-stats__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.public-stats__body { padding: 18px 24px; }
+.public-stats__note { font-size: 0.875rem; color: var(--c-text-muted); }
+.public-stats__rows { margin-block: 8px 12px; }
+.public-stats__rows div { display: flex; justify-content: space-between; gap: 12px; padding-block: 6px; }
+.public-stats__rows div + div { border-top: 1px solid var(--c-border); }
+.public-stats__rows dd { font-variant-numeric: tabular-nums; }
+.public-stats [data-health='healthy'] { color: #047857; }
+.public-stats [data-health='unavailable'] { color: #b91c1c; }
+
+@media (max-width: 700px) {
+  .public-stats__grid { grid-template-columns: minmax(0, 1fr); }
+}
+.public-stats [hidden] { display: none; }

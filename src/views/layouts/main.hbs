@@ -81,16 +81,19 @@
     <a href="/" class="brand">
       <span class="brand__name">URL Shortener</span>
     </a>
-    {{#if user}}
-      <div>
-        <a href="/links">{{user.email}}</a>
-        <form method='post' action='/auth/logout' data-single-submit>
-          <button class="btn btn--ghost" type='submit'>Logout</button>
-        </form>
-      </div>
-    {{else}}
-      <a href="/login" class="btn btn--primary">Login</a>
-    {{/if}}
+    <div class="header__actions">
+      {{#if user}}
+        <div>
+          <a href="/links">{{user.email}}</a>
+          <form method='post' action='/auth/logout' data-single-submit>
+            <button class="btn btn--ghost" type='submit'>Logout</button>
+          </form>
+        </div>
+      {{else}}
+        <a href="/login" class="btn btn--primary">Login</a>
+      {{/if}}
+      <a class="header__dashboard" href="/dashboard"{{#if publicDashboard}} aria-current="page"{{/if}}>Dashboard</a>
+    </div>
   </header>
   {{{body}}}
 </main>

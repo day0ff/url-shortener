@@ -9,7 +9,14 @@ export class SessionMiddleware implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     const sessionId = this.authService.getSessionId(req.headers.cookie);
     const user = sessionId
-      ? await this.authService.getUserFromSession(sessionId)
+      ? await this.authService
+          .getUserFromSession(sessionId)
+          .catch((error: unknown) => {
+            if (/^\/dashboard\/?$/i.test(req.path)) {
+              return null;
+            }
+            throw error;
+          })
       : null;
 
     (req as any).user = user;

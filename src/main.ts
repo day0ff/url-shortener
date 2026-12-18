@@ -22,6 +22,7 @@ async function bootstrap() {
   handlebars.registerPartials(join(__dirname, 'views'));
   app.useStaticAssets(join(process.cwd(), 'public'));
   app.useGlobalFilters(new AllExceptionsFilter());
+  app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap().catch((error: unknown) => {

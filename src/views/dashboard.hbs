@@ -1,0 +1,77 @@
+<section class='dash public-stats' aria-labelledby='stats-title'>
+  <div class='dash__top'>
+    <div>
+      <h1 id='stats-title'>Public statistics</h1>
+      <p>App uptime <strong data-stat='uptime'>—</strong></p>
+    </div>
+    <a href="{{#if user}}/links/new{{else}}/login{{/if}}" class="btn btn--primary">+ New Link</a>
+  </div>
+
+  <p class='public-stats__notice' id='stats-message' role='status'>Loading statistics…</p>
+  <noscript><p>This dashboard needs JavaScript to display live statistics.</p></noscript>
+  <div class='dash__stats'>
+    <div class='dash__stat-card'>
+      <h2 class='dash__stat-label'>Stored links</h2>
+      <p class='dash__stat-value' data-stat='links'>—</p>
+      <p class='public-stats__note'>Includes inactive and expired links</p>
+    </div>
+    <div class='dash__stat-card'>
+      <h2 class='dash__stat-label'>Registered accounts</h2>
+      <p class='dash__stat-value' data-stat='accounts'>—</p>
+      <p class='public-stats__note' data-stat='counts-updated'></p>
+    </div>
+    <div class='dash__stat-card'>
+      <h2 class='dash__stat-label'>Successful redirects</h2>
+      <p class='dash__stat-value' data-stat='success-all'>—</p>
+      <p class='public-stats__note' data-stat='since'>Collection date unavailable</p>
+    </div>
+  </div>
+
+  <div class='public-stats__grid'>
+    <section class='dash__panel public-stats__activity'>
+      <div class='dash__panel-head'><h2>Successful redirects</h2></div>
+      <div class='public-stats__body'>
+        <p class='public-stats__note'>UTC calendar days, including today so far</p>
+        <p class='public-stats__note' data-stat='detail-since'></p>
+        <dl class='public-stats__rows'>
+          <div><dt>Today</dt><dd data-stat='success-today'>—</dd></div>
+          <div><dt>Last 7 days</dt><dd data-stat='success-week'>—</dd></div>
+          <div><dt>Last 30 days</dt><dd data-stat='success-month'>—</dd></div>
+          <div><dt>All time</dt><dd data-stat='detail-all'>—</dd></div>
+        </dl>
+        <p class='public-stats__note' data-stat='redirects-updated'></p>
+      </div>
+    </section>
+    <section class='dash__panel'>
+      <div class='dash__panel-head'><h2>Redirect outcomes</h2></div>
+      <div class='public-stats__body'>
+        <p class='public-stats__note'>Last 7 UTC calendar days</p>
+        <dl class='public-stats__rows'>
+          <div><dt>Successful</dt><dd data-stat='successful'>—</dd></div>
+          <div><dt>Missing, inactive or expired</dt><dd data-stat='missing'>—</dd></div>
+          <div><dt>Internal errors</dt><dd data-stat='errors'>—</dd></div>
+        </dl>
+        <h3>Redis cache hit rate</h3>
+        <p><strong data-stat='cache-rate'>—</strong> <span class='public-stats__note' data-stat='lookups'></span></p>
+      </div>
+    </section>
+    <section class='dash__panel'>
+      <div class='dash__panel-head'><h2>Service health</h2></div>
+      <div class='public-stats__body'>
+        <dl class='public-stats__rows'>
+          <div><dt>Application</dt><dd data-stat='application'>Unknown</dd></div>
+          <div><dt>Redis</dt><dd data-stat='redis'>Unknown</dd></div>
+          <div><dt>PostgreSQL</dt><dd data-stat='postgresql'>Unknown</dd></div>
+        </dl>
+        <p class='public-stats__note' data-stat='health-updated'></p>
+      </div>
+    </section>
+    <section class='dash__panel'>
+      <div class='dash__panel-head'><h2>How redirects work</h2></div>
+      <div class='public-stats__body'>
+        <p>NestJS checks Redis for the destination URL. On a cache miss, it looks up the link in PostgreSQL and caches valid destinations for future requests.</p>
+      </div>
+    </section>
+  </div>
+</section>
+<script src='/js/dashboard.js' defer></script>

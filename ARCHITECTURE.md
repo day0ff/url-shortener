@@ -76,7 +76,7 @@ PostgreSQL provides:
 
 ### Redis
 
-Redis is used for two purposes.
+Redis stores sessions, redirect cache entries, click events, and dashboard counters.
 
 **Session storage**
 
@@ -109,6 +109,7 @@ The application has only a few user-facing pages:
 * user's links;
 * create link;
 * edit link;
+* public statistics dashboard;
 * error pages.
 
 For this type of UI, server-side rendering is sufficient. A separate React application would add another build and deployment pipeline without providing much benefit.
@@ -155,6 +156,85 @@ GET /abc123
 PostgreSQL is queried only when the URL is not already cached.
 
 The cache contains derived data, so PostgreSQL remains authoritative.
+
+## Public Dashboard Data Flow
+
+```text
+GET /:code ──→ existing Redis/PostgreSQL resolution ──→ redirect response
+                  │
+                  └─→ bounded in-memory counters ──→ Redis batch every 10 seconds
+
+GET /dashboard ──→ Handlebars page ──→ GET /api/stats ──→ cached snapshot
+                                                             ▲
+                                  Redis aggregates + PING ──┤
+                              PostgreSQL counts and health ──┘
+                                           shared refresh every 30 seconds
+```
+
+`StatisticsModule` owns the collector, Redis storage, snapshot and two public
+routes. It registers before the single-segment redirect route. The generator
+reserves `dashboard` case-insensitively. If a custom-length deployment already
+has a link with that code, that path is served by the dashboard and the link
+needs a replacement code before rollout. The dashboard page uses the shared
+session header and falls back to the guest header if a session lookup fails.
+The statistics API skips session lookups and returns only aggregate values and
+service states.
+
+The dashboard's **+ New Link** action reuses the authenticated
+`GET /links/new` form. Guests are sent to `/login`. The personalized
+Handlebars response uses `Cache-Control: private, no-store`.
+
+The overview shows current PostgreSQL counts for stored links and registered
+accounts, plus the lifetime successful redirect total. The Successful
+redirects panel shows today, the last seven and 30 UTC calendar days, and all
+time. Both recent windows include today so far. The Redirect outcomes panel
+shows successful, missing/inactive/expired, and internal-error counts for the
+last seven UTC calendar days. Its Redis cache hit rate is hits divided by hits
+plus misses over the same period. Redis errors are excluded from that rate.
+App uptime measures the current NestJS process lifetime.
+
+The redirect handler reuses the result of its existing Redis GET to record a
+cache hit or miss. It records the outcome of each eligible GET and attributes
+it to the UTC day when the request entered the handler. Collection adds no
+awaited work or database queries to redirects and is independent of the existing
+per-link click stream.
+
+| Redis key | Data | Retention |
+| --- | --- | --- |
+| `stats:redirects:lifetime` | Outcome totals and collection start timestamps | No TTL |
+| `stats:redirects:day:YYYY-MM-DD` | Redirect outcomes and completed cache lookups | Expires at UTC midnight 30 days after the bucket date |
+| `stats-rate:<digest>:<minute>` | API request count for the current minute | Until the next minute |
+
+Existing installations keep their lifetime successful count. On upgrade, retained
+daily buckets seed lifetime missing and error totals and receive the longer
+retention. The dashboard shows when daily coverage begins because expired
+buckets cannot be reconstructed.
+
+The collector swaps its pending counters into a single bounded batch. Redis
+applies the lifetime and daily increments together in a Lua script. Failed or
+unconfirmed batches are discarded without replay, so an ambiguous response
+does not cause a second increment. Counts can understate actual traffic
+during outages or abrupt shutdowns. Graceful shutdown attempts to flush
+pending counters. The existing Compose Redis volume retains persisted data;
+the project does not configure AOF or a dashboard backup. A normal restart
+of the isolated Redis container preserved both the lifetime and daily counts. Lifetime counters
+survive restarts when the underlying Redis data is retained. An abrupt Redis
+failure can lose writes since its last persistence point.
+
+The snapshot refresh runs once per application process, with no overlapping
+refreshes. A separate bounded-time Redis connection handles aggregation and
+reuses Redis PING for health. A single PostgreSQL query returns both current
+counts and doubles as the PostgreSQL check. The dashboard marks the result
+unavailable after two seconds and avoids starting another query while the
+original is pending. The health endpoints keep their existing contracts.
+When refreshes fail, the API keeps previously collected values and timestamps.
+The browser fetches the snapshot on page load, every 30 seconds while the
+page is visible, and when the page becomes visible again. If a browser
+request fails, the page keeps the last snapshot it received and retries
+automatically.
+The API rate limit is 60 requests per minute per client IP using hashed
+identities. It fails open if the limiter is unavailable so visitors can still
+see cached stats and health.
 
 ## Why PostgreSQL + Redis?
 

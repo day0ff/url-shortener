@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import { Link } from '../links/link.entity';
 import { RedisService } from '../redis/redis.service';
+import type { CacheLookup } from '../statistics/statistics.types';
 import { RedirectService } from './redirect.service';
 
 describe('RedirectService', () => {
@@ -26,9 +27,11 @@ describe('RedirectService', () => {
   it('returns the cached destination without querying PostgreSQL', async () => {
     redisService.get.mockResolvedValue('https://example.com/cached');
 
-    await expect(redirectService.getDestination('cached-code')).resolves.toBe(
-      'https://example.com/cached',
-    );
+    const observation: { lookup?: CacheLookup } = {};
+    await expect(
+      redirectService.getDestination('cached-code', observation),
+    ).resolves.toBe('https://example.com/cached');
+    expect(observation.lookup).toBe('cacheHits');
     expect(linksRepository.findOne).not.toHaveBeenCalled();
   });
 
@@ -42,9 +45,11 @@ describe('RedirectService', () => {
     redisService.get.mockResolvedValue(null);
     linksRepository.findOne.mockResolvedValue(link);
 
-    await expect(redirectService.getDestination('database-code')).resolves.toBe(
-      'https://example.com/database',
-    );
+    const observation: { lookup?: CacheLookup } = {};
+    await expect(
+      redirectService.getDestination('database-code', observation),
+    ).resolves.toBe('https://example.com/database');
+    expect(observation.lookup).toBe('cacheMisses');
     expect(redisService.set).toHaveBeenCalledWith(
       'link:database-code',
       'https://example.com/database',

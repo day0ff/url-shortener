@@ -16,12 +16,25 @@ export class RedisService implements OnModuleDestroy {
     });
   }
 
-  async ping(): Promise<string> {
-    if (this.client.status === 'wait') {
-      await this.client.connect();
+  createBackgroundClient(): Redis {
+    const client = this.client.duplicate({
+      lazyConnect: false,
+      enableOfflineQueue: false,
+      autoResendUnfulfilledCommands: false,
+      commandTimeout: 2000,
+    });
+    client.on('error', () => {
+      // Callers handle unavailable background operations.
+    });
+    return client;
+  }
+
+  async ping(client = this.client): Promise<string> {
+    if (client.status === 'wait') {
+      await client.connect();
     }
 
-    return this.client.ping();
+    return client.ping();
   }
 
   async get(key: string): Promise<string | null> {
@@ -91,8 +104,9 @@ export class RedisService implements OnModuleDestroy {
     key: string,
     limit: number,
     ttlSeconds: number,
+    client = this.client,
   ): Promise<boolean> {
-    const result = await this.client.eval(
+    const result = await client.eval(
       `local count = tonumber(redis.call('GET', KEYS[1]) or '0')
        if count >= tonumber(ARGV[1]) then return 0 end
        if count == 0 then

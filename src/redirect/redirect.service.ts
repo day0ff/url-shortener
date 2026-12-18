@@ -5,6 +5,8 @@ import { Repository } from 'typeorm';
 import { Link } from '../links/link.entity';
 import { RedisService } from '../redis/redis.service';
 
+import type { CacheLookup } from '../statistics/statistics.types';
+
 @Injectable()
 export class RedirectService {
   constructor(
@@ -14,9 +16,16 @@ export class RedirectService {
     private readonly configService: ConfigService,
   ) {}
 
-  async getDestination(code: string): Promise<string> {
+  async getDestination(
+    code: string,
+    observation?: { lookup?: CacheLookup },
+  ): Promise<string> {
     const cacheKey = `link:${code}`;
     const cachedUrl = await this.redisService.get(cacheKey);
+
+    if (observation) {
+      observation.lookup = cachedUrl ? 'cacheHits' : 'cacheMisses';
+    }
 
     if (cachedUrl) {
       return cachedUrl;

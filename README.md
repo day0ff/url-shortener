@@ -400,6 +400,9 @@ POST /auth/register
 GET /login
 POST /auth/login
 
+GET /dashboard
+GET /api/stats
+
 GET /:code
 ```
 
@@ -641,6 +644,54 @@ After a successful mutation, Redis is synchronized:
 Redis failures do not roll back or hide a successful PostgreSQL mutation.
 
 The redirect cache uses the configurable `REDIRECT_CACHE_TTL`.
+
+## Public Statistics Dashboard
+
+Run the app using the [local development steps](#local-development) and open
+`http://localhost:3000/dashboard` (or use your configured port). The Dashboard
+link is available in the header. The page and its JSON endpoint,
+`GET /api/stats`, are public. The page polls every 30 seconds while visible.
+
+- Stored links and registered accounts are current PostgreSQL counts. The link
+  count includes inactive and expired rows.
+- Successful redirects since collection began come from a Redis lifetime
+  counter. There is no historical backfill and requests can include bots or
+  repeat visitors.
+- Successful redirects show today, the last seven and 30 UTC calendar days,
+  and all time. Current windows include today so far. Redirect outcomes
+  show the last seven days. Outcomes distinguish success, missing/inactive/expired
+  links, and internal errors. Only GET requests with a supported short-code
+  shape count.
+- Redis cache hit rate is hits divided by hits plus misses. Redis errors are
+  excluded from that denominator. PostgreSQL can resolve a Redis cache miss.
+- Uptime is the current NestJS process lifetime. Cached health checks report
+  what the running application can reach. The dashboard itself is unavailable
+  when the server is offline.
+
+Redirect collection uses in-memory counters with a ten-second batch flush.
+The API serves a snapshot refreshed about every 30 seconds. The UI shows
+timestamps and distinguishes unavailable data from zero activity.
+See [Public dashboard data flow](ARCHITECTURE.md#public-dashboard-data-flow) for
+Redis keys, retention, durability and failure behavior.
+
+### Redirect benchmark
+
+Measured against isolated local PostgreSQL and Redis containers using warmed
+NestJS processes, 20 concurrent requests, and identical seeded links. Each
+build ran five rounds of 8,000 Redis cache hits and 2,000 cache misses.
+These are client-observed HTTP timings. The table shows medians across the
+five rounds, with total error counts.
+
+| Build | Cache result | Requests/s | Mean (ms) | P50 (ms) | P95 (ms) | P99 (ms) | Errors |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | Hit | 6,164 | 3.23 | 3.04 | 4.47 | 8.60 | 0 |
+| Dashboard | Hit | 6,080 | 3.27 | 3.14 | 4.28 | 6.87 | 0 |
+| Baseline | Miss | 2,192 | 9.07 | 8.85 | 11.89 | 15.19 | 0 |
+| Dashboard | Miss | 2,160 | 9.22 | 9.09 | 11.64 | 14.55 | 0 |
+
+An initial comparison showed a larger throughput drop. In the back-to-back
+rerun above, median throughput was 1.4% lower for hits and 1.5% lower for
+misses. Local throughput varied considerably across runs.
 
 ## Testing
 
