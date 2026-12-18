@@ -256,6 +256,10 @@ http://localhost:3000
 
 by default.
 
+Application health checks are available during local development. Set
+`NODE_ENV=production` when running the production server. Both application
+health routes return `404` in that environment.
+
 Health check:
 
 ```text
@@ -284,6 +288,10 @@ Docker Compose provides the local infrastructure required by the application:
 PostgreSQL
 Redis
 ```
+
+Compose publishes PostgreSQL and Redis on `127.0.0.1` for local development.
+In production, keep both services on a private network and configure production
+credentials for each service.
 
 Available commands:
 
@@ -355,12 +363,16 @@ Database schema changes should be committed together with their migrations.
 
 ## Application Routes
 
-### Public routes
+### Non-production health routes
 
 ```text
 GET /health
 GET /health/redis
+```
 
+### Public routes
+
+```text
 GET /register
 POST /auth/register
 
@@ -391,6 +403,17 @@ POST /links/:code/delete
 ## Authentication
 
 Authentication uses **server-side Redis sessions**.
+
+Login and registration share Redis-backed limits across application instances.
+Each fixed 10-minute window allows 30 login submissions per IP, 5 registrations
+per IP, and 10 failed login attempts per normalized email address. In-flight
+logins reserve an account attempt and release it on success. Requests over the
+limit return `429` with a `Retry-After` header.
+
+If the app runs behind a reverse proxy, set `TRUSTED_PROXY_ADDRESSES` to the
+comma-separated IP addresses or CIDR ranges of the trusted proxies. Restrict
+direct access to the app and have the edge proxy sanitize forwarded headers.
+With the variable unset, the app uses the direct peer address.
 
 After successful login, the server creates an opaque session ID:
 

@@ -12,6 +12,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
+import { AuthRateLimitService } from './auth-rate-limit.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -20,6 +21,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
+    private readonly rateLimit: AuthRateLimitService,
   ) {}
 
   @Get('register')
@@ -30,12 +32,19 @@ export class AuthController {
 
   @Post('auth/register')
   @Render('auth/register')
-  async register(@Body() registerDto: RegisterDto): Promise<{
+  async register(
+    @Body() registerDto: RegisterDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{
     title: string;
     email?: string;
     success?: boolean;
     error?: string;
   }> {
+    const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
+    await this.rateLimit.reserve('register-ip', ip, 5, 600, response);
+
     try {
       await this.authService.register(registerDto);
       return {
@@ -62,22 +71,40 @@ export class AuthController {
   }
 
   @Post('auth/login')
-  @Render('auth/login')
   async login(
     @Body() loginDto: LoginDto,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<{ title: string; success?: boolean; error?: string }> {
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
+    await this.rateLimit.reserve('login-ip', ip, 30, 600, response);
+    const accountAttempt = await this.rateLimit.reserve(
+      'login-account',
+      loginDto.email.trim().toLowerCase(),
+      10,
+      600,
+      response,
+    );
+
+    let sessionId: string;
     try {
-      const { sessionId } = await this.authService.login(loginDto);
-      response.setHeader('Set-Cookie', this.createSessionCookie(sessionId));
-      response.redirect('/links');
-      return { title: 'Log in', success: true };
+      ({ sessionId } = await this.authService.login(loginDto));
     } catch (error) {
-      return {
-        title: 'Log in',
-        error: error instanceof Error ? error.message : 'Unable to log in.',
-      };
+      if (error instanceof UnauthorizedException) {
+        response.render('auth/login', {
+          title: 'Log in',
+          error: error.message,
+        });
+        return;
+      }
+
+      await this.rateLimit.release(accountAttempt);
+      throw error;
     }
+
+    await this.rateLimit.release(accountAttempt);
+    response.setHeader('Set-Cookie', this.createSessionCookie(sessionId));
+    response.redirect('/links');
   }
 
   @Post('auth/logout')

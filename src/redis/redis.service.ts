@@ -45,6 +45,37 @@ export class RedisService implements OnModuleDestroy {
     await this.client.del(key);
   }
 
+  async reserveRateLimit(
+    key: string,
+    limit: number,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const result = await this.client.eval(
+      `local count = tonumber(redis.call('GET', KEYS[1]) or '0')
+       if count >= tonumber(ARGV[1]) then return 0 end
+       if count == 0 then
+         redis.call('SET', KEYS[1], 1, 'EX', ARGV[2])
+       else
+         redis.call('INCR', KEYS[1])
+       end
+       return 1`,
+      1,
+      key,
+      limit,
+      ttlSeconds,
+    );
+    return result === 1;
+  }
+
+  async releaseRateLimit(key: string): Promise<void> {
+    await this.client.eval(
+      `local count = tonumber(redis.call('GET', KEYS[1]) or '0')
+       if count > 0 then redis.call('DECR', KEYS[1]) end`,
+      1,
+      key,
+    );
+  }
+
   async onModuleDestroy(): Promise<void> {
     if (this.client.status !== 'end') {
       await this.client.quit();

@@ -8,6 +8,10 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const trustedProxies = process.env.TRUSTED_PROXY_ADDRESSES?.trim();
+  if (trustedProxies) {
+    app.set('trust proxy', trustedProxies);
+  }
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.setBaseViewsDir(join(__dirname, 'views'));
   app.setViewEngine('hbs');

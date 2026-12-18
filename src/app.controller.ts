@@ -1,4 +1,4 @@
-import { Controller, Get, Render } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Render } from '@nestjs/common';
 import { RedisService } from './redis/redis.service';
 import { randomUUID } from 'node:crypto';
 
@@ -14,12 +14,20 @@ export class AppController {
 
   @Get('health')
   getHealth(): { status: string } {
+    this.requireNonProduction();
     return { status: 'ok' };
   }
 
   @Get('health/redis')
   async getRedisHealth(): Promise<{ status: string }> {
+    this.requireNonProduction();
     const response = await this.redisService.ping();
     return { status: response.toLowerCase() };
+  }
+
+  private requireNonProduction(): void {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
   }
 }
