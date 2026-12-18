@@ -1,0 +1,24 @@
+name: url-shortener-smoke
+
+services:
+  caddy:
+    environment:
+      APP_DOMAIN: localhost
+    networks:
+      proxy:
+        ipv4_address: 172.30.85.2
+    ports: !override
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./docker/Caddyfile.smoke:/etc/caddy/Caddyfile:ro
+
+  app:
+    environment:
+      TRUSTED_PROXY_ADDRESSES: 172.30.85.2
+
+networks:
+  proxy:
+    ipam:
+      config: !override
+        - subnet: 172.30.85.0/24
+          ip_range: 172.30.85.128/25

@@ -1,0 +1,111 @@
+name: url-shortener-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN to the public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      proxy:
+        ipv4_address: ${CADDY_PROXY_IP:-172.30.84.2}
+    depends_on:
+      app:
+        condition: service_healthy
+
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      TRUSTED_PROXY_ADDRESSES: ${CADDY_PROXY_IP:-172.30.84.2}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: ${DATABASE_NAME:-url_shortener}
+      DATABASE_USER: ${DATABASE_USER:-url_shortener}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set a database password}
+      REDIS_HOST: redis
+      SESSION_TTL: ${SESSION_TTL:-86400}
+      REDIRECT_CACHE_TTL: ${REDIRECT_CACHE_TTL:-3600}
+      SHORT_CODE_LENGTH: ${SHORT_CODE_LENGTH:-6}
+      MAX_REGISTERED_USERS: ${MAX_REGISTERED_USERS:-100}
+      MAX_LINKS_PER_USER: ${MAX_LINKS_PER_USER:-10}
+    networks:
+      - proxy
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('node:net').connect(3000, '127.0.0.1'); s.on('connect', () => s.end()); s.on('error', () => process.exit(1));"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  postgres:
+    image: postgres:16.13-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-url_shortener}
+      POSTGRES_USER: ${DATABASE_USER:-url_shortener}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set a database password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7.4.7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - redis_data:/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.84.0/24}
+          ip_range: ${PROXY_DYNAMIC_RANGE:-172.30.84.128/25}
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

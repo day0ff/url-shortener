@@ -311,8 +311,7 @@ Redis
 ```
 
 Compose publishes PostgreSQL and Redis on `127.0.0.1` for local development.
-In production, keep both services on a private network and configure production
-credentials for each service.
+The production stack uses its own Compose file, networks, and volumes.
 
 Available commands:
 
@@ -346,6 +345,150 @@ Start the application using the same Redis port:
 ```bash
 REDIS_PORT=6379 pnpm start:dev
 ```
+
+## Production deployment
+
+### Check build and host requirements
+
+Build from the repository root with a running Docker Engine that supports Linux
+containers, Docker Buildx, and Docker Compose v2.24.4 or newer. The Dockerfile
+installs Node.js and pnpm dependencies inside the build environment.
+
+```bash
+docker version
+docker compose version
+docker buildx version
+docker buildx inspect
+docker info --format '{{.OSType}}/{{.Architecture}} | CPUs: {{.NCPU}} | RAM bytes: {{.MemTotal}} | Docker data: {{.DockerRootDir}}'
+docker system df
+```
+
+Check that `docker version` shows a server and that the builder lists the target
+platform. Use `linux/amd64` for x86-64 or `linux/arm64` for 64-bit ARM. Check
+free disk space on the filesystem backing Docker's data directory on the daemon
+host. `docker system df` shows Docker's current usage. Budget additional space
+for build cache and persistent volumes. The builder needs network access to the
+container registries and npm registry to fetch base images and dependencies.
+
+### Build and start the stack
+
+For public HTTPS, point the domain at the deployment host's public address and
+allow inbound TCP 80 and 443 through any host or upstream firewall. Make sure
+those host ports are available for Caddy. Set `APP_DOMAIN` to the hostname
+without a scheme, port, or path.
+
+```bash
+umask 077
+cp .env.production.example .env.production
+# Edit .env.production and set the public hostname and a strong database password.
+docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+docker compose --env-file .env.production -f docker-compose.prod.yml build app
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --wait
+```
+
+To build and start in one command, use `up -d --build --wait` with the same
+Compose options. For a local HTTPS check, use the smoke test below.
+
+Caddy handles HTTP-to-HTTPS redirects and provisions the certificate once DNS
+and ingress are working. PostgreSQL, Redis, and NestJS have no published ports.
+Both `/health` and `/health/redis` return 404 in production. Docker checks the
+application's TCP listener internally. After startup, replace the example
+hostname with your domain and verify HTTPS and the public health route.
+
+```bash
+curl -I https://short.example.com/
+curl -sS -o /dev/null -w '%{http_code}\n' https://short.example.com/health
+```
+
+The second command should print `404`.
+
+### Updates and backups
+
+Run the same build and start commands for updates. The single application
+container runs pending migrations before launching NestJS on every start.
+On failure, the app stays unavailable and Compose logs the migration error.
+Check status and logs with the same Compose options:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml ps
+docker compose --env-file .env.production -f docker-compose.prod.yml logs --tail=100 app caddy
+```
+
+Back up PostgreSQL before updates. For example, save a logical dump to a private
+file and copy it off the host.
+
+```bash
+umask 077
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T postgres \
+  sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > postgres.dump
+```
+
+Restore with `pg_restore` into a fresh database and validate the restored stack
+before switching traffic. Keep separate backups of Redis and Caddy volumes if
+you need Redis-backed state and the existing TLS material after a host failure.
+Regular `docker compose down` with the production options retains named volumes.
+Using `down -v` deletes the database, Redis, and Caddy volumes. The production
+project starts with its own data, independent of the development project.
+
+### Build on another machine
+
+If the deployment host has limited build resources, build and export the
+application image on another machine. Set `--platform` to match the deployment
+host. This example builds for ARM64.
+
+```bash
+docker buildx build --platform linux/arm64 --load -t url-shortener-prod-app .
+docker save url-shortener-prod-app | gzip > url-shortener-app.tar.gz
+```
+
+Transfer the archive to the deployment host and run these commands from the
+repository.
+
+```bash
+docker load -i url-shortener-app.tar.gz
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --no-build --wait
+```
+
+### Measure image size and resource use
+
+Use the production Compose options to list the images and measure running
+container usage.
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml images
+docker compose --env-file .env.production -f docker-compose.prod.yml stats --no-stream
+```
+
+Docker reported these AMD64 image sizes during the local smoke test: app 70 MB,
+Caddy 23 MB, PostgreSQL 110 MB, and Redis 17 MB (about 220 MB summed). These
+figures exclude build cache and persistent volumes. The local stack used about
+132 MiB of container memory just after startup. Measure usage under expected
+load on the deployment host.
+
+### Local production smoke test
+
+This runs the production image with disposable data and publishes Caddy only
+at `https://localhost:8443`. Use a separate shell or unset production variables
+before running the example.
+
+```bash
+export APP_DOMAIN=localhost DATABASE_PASSWORD=local-smoke
+docker compose -f docker-compose.prod.yml -f docker-compose.smoke.yml up -d --build --wait
+docker compose -f docker-compose.prod.yml -f docker-compose.smoke.yml \
+  cp caddy:/data/caddy/pki/authorities/local/root.crt ./smoke-root.crt
+curl --cacert smoke-root.crt -I https://localhost:8443/
+curl --cacert smoke-root.crt -s -o /dev/null -w '%{http_code}\n' https://localhost:8443/health
+curl --cacert smoke-root.crt -s -o /dev/null -w '%{http_code}\n' https://localhost:8443/health/redis
+```
+
+Both health requests should print `404`. Caddy issues a test certificate from
+its own local CA. Use the exported public CA certificate with test clients.
+For a browser smoke test, use a test profile or trust store. Register and log in,
+create a short link, and check that it uses `https://localhost:8443` and redirects
+to the original URL. Recreate the containers with `up -d --force-recreate --wait`
+using the same two Compose files and verify that the link still resolves.
+Remove the containers with `down` using those files. Add `-v` only when you want
+to discard the local smoke data and CA.
 
 ## Database Migrations
 

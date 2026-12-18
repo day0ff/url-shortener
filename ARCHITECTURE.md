@@ -486,3 +486,48 @@ Redis       → sessions and redirect cache
 The architecture optimizes the most important operation — short URL resolution — while keeping user and link management straightforward.
 
 It also leaves room for future growth. If traffic increases significantly, Redis and the NestJS application can be scaled horizontally. If a particular domain eventually requires independent scaling or deployment, it can be extracted from the monolith later without requiring the system to start as microservices.
+
+
+# Production Docker Deployment
+
+```mermaid
+flowchart LR
+    Client -->|TCP 80 and 443| Caddy
+    Caddy -->|Proxy network| App[NestJS]
+    App -->|Internal data network| Redis
+    App -->|Internal data network| PostgreSQL
+```
+
+Caddy is the only service with host ports. Its public-facing network allows
+certificate acquisition and renewal. The application trusts Caddy's assigned
+proxy address when resolving the client IP and HTTPS scheme. Only the app
+joins both the proxy and data networks. The Caddy admin API is disabled.
+Service logs are rotated by Docker, and Caddy does not enable per-request
+access logging.
+
+The multi-stage application build uses the pnpm lockfile and packages
+production dependencies, compiled JavaScript and migrations, Handlebars
+templates, and static assets. A minimal runtime image contains the Node binary
+and shared libraries. Node runs as a non-root user. Compose injects the database
+credential at runtime. The build context uses an allowlist and leaves
+out local deployment files and credentials.
+
+Startup waits for PostgreSQL and Redis to report healthy. The single application
+instance runs the compiled TypeORM migrations before opening its TCP listener.
+Redeployments replace that instance and may briefly interrupt traffic. The
+internal TCP check confirms that NestJS is listening. The public health routes
+continue returning 404 in production. On shutdown, NestJS uses its lifecycle
+hooks to close connections and attempt to flush pending statistics and clicks.
+
+PostgreSQL and Redis each use a named volume. PostgreSQL is authoritative for
+links. Redis uses append-only persistence with its default once-per-second
+fsync policy, so an abrupt interruption can lose recent writes. Pending work
+buffered in the application can also be lost. Redis retains its non-evicting
+behavior because sessions and counters share the instance with the URL cache.
+On a small VM, monitor Redis memory and volume growth. Caddy stores certificates
+and configuration in separate volumes. Named volumes survive container recreation,
+while recovery after VM loss depends on off-host backups.
+
+The local smoke override runs the same app image with a separate Compose
+project, a dedicated proxy subnet, and loopback-only Caddy HTTPS backed by its
+local certificate authority.
