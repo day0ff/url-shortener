@@ -877,6 +877,8 @@ button {
 .field { margin-bottom: 18px; }
 .field__label {
   display: block;
+  text-align: left;
+  padding-left: 12px;
   font-size: 0.85rem;
   font-weight: 600;
   margin-bottom: 6px;

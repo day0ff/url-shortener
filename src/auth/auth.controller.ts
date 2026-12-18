@@ -1,13 +1,16 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
   Get,
+  HttpStatus,
   UnauthorizedException,
   Post,
   Req,
   Res,
   Render,
+  ValidationPipe,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
@@ -15,6 +18,23 @@ import { AuthService } from './auth.service';
 import { AuthRateLimitService } from './auth-rate-limit.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+
+const registrationValidation = new ValidationPipe({
+  whitelist: true,
+  transform: true,
+  expectedType: RegisterDto,
+  exceptionFactory: (errors) =>
+    new BadRequestException(
+      Object.values(errors[0]?.constraints ?? {})[0] ??
+        'Check your email and password.',
+    ),
+});
+
+const loginValidation = new ValidationPipe({
+  whitelist: true,
+  transform: true,
+  expectedType: LoginDto,
+});
 
 @Controller()
 export class AuthController {
@@ -31,33 +51,44 @@ export class AuthController {
   }
 
   @Post('auth/register')
-  @Render('auth/register')
   async register(
-    @Body() registerDto: RegisterDto,
+    // Validate inside the handler so errors can render the form.
+    @Body() body: { email?: unknown; password?: unknown } | undefined,
     @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<{
-    title: string;
-    email?: string;
-    success?: boolean;
-    error?: string;
-  }> {
+    @Res() response: Response,
+  ): Promise<void> {
+    const form = {
+      title: 'Create an account',
+      email: typeof body?.email === 'string' ? body.email : undefined,
+    };
+    let registerDto: RegisterDto;
+    try {
+      registerDto = (await registrationValidation.transform(body, {
+        type: 'body',
+      })) as RegisterDto;
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error;
+      response.status(HttpStatus.BAD_REQUEST).render('auth/register', {
+        ...form,
+        error: error.message,
+      });
+      return;
+    }
+
     const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
     await this.rateLimit.reserve('register-ip', ip, 5, 600, response);
 
     try {
-      await this.authService.register(registerDto);
-      return {
-        title: 'Create an account',
-        success: true,
-      };
+      const { sessionId } = await this.authService.register(registerDto);
+      response.setHeader('Set-Cookie', this.createSessionCookie(sessionId));
+      response.redirect(HttpStatus.SEE_OTHER, '/links');
     } catch (error) {
       if (error instanceof ConflictException) {
-        return {
-          title: 'Create an account',
-          email: registerDto.email,
+        response.status(HttpStatus.CONFLICT).render('auth/register', {
+          ...form,
           error: error.message,
-        };
+        });
+        return;
       }
 
       throw error;
@@ -72,10 +103,26 @@ export class AuthController {
 
   @Post('auth/login')
   async login(
-    @Body() loginDto: LoginDto,
+    @Body() body: { email?: unknown; password?: unknown } | undefined,
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
+    const form = {
+      title: 'Log in',
+      email: typeof body?.email === 'string' ? body.email : undefined,
+      error: 'Invalid user name or password.',
+    };
+    let loginDto: LoginDto;
+    try {
+      loginDto = (await loginValidation.transform(body, {
+        type: 'body',
+      })) as LoginDto;
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error;
+      response.status(HttpStatus.BAD_REQUEST).render('auth/login', form);
+      return;
+    }
+
     const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
     await this.rateLimit.reserve('login-ip', ip, 30, 600, response);
     const accountAttempt = await this.rateLimit.reserve(
@@ -91,10 +138,7 @@ export class AuthController {
       ({ sessionId } = await this.authService.login(loginDto));
     } catch (error) {
       if (error instanceof UnauthorizedException) {
-        response.render('auth/login', {
-          title: 'Log in',
-          error: error.message,
-        });
+        response.render('auth/login', form);
         return;
       }
 

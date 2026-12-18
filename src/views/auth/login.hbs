@@ -6,13 +6,13 @@
     </div>
     <h2>Welcome back 👋</h2>
     {{#if error}}
-      <p class='sub sub-error' role='alert'>some error {{error}}</p>
+      <p class='sub sub-error' role='alert'>{{error}}</p>
     {{else}}
       <p class="sub">Sign in to manage your shortened links.</p>
     {{/if}}
-    <form method='post' action='/auth/login'>
+    <form method='post' action='/auth/login' novalidate>
       <div class="field">
-        <label class="field__label" for="email">Email or Username</label>
+        <label class="field__label" for="email">Email</label>
         <input
           id='email'
           name='email'
@@ -21,6 +21,7 @@
           required
           maxlength='320'
           autocomplete='email'
+          value='{{email}}'
           placeholder="you@example.com"
         />
       </div>

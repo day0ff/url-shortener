@@ -12,15 +12,16 @@
     {{/if}}
     <form method='post' action='/auth/register'>
       <div class="field">
-        <label class="field__label" for="email">Email or Username</label>
+        <label class="field__label" for="email">Email</label>
         <input
           id='email'
           name='email'
           class="field__input"
           type='email'
           required
-          maxlength='320'
+          maxlength='256'
           autocomplete='email'
+          value='{{email}}'
           placeholder="you@example.com"
         />
       </div>
@@ -34,7 +35,7 @@
           required
           minlength='8'
           maxlength='128'
-          autocomplete='current-password'
+          autocomplete='new-password'
           placeholder="••••••••"
         />
       </div>

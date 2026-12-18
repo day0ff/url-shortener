@@ -16,8 +16,12 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  register(registerDto: RegisterDto) {
-    return this.usersService.create(registerDto.email, registerDto.password);
+  async register(registerDto: RegisterDto): Promise<{ sessionId: string }> {
+    const user = await this.usersService.create(
+      registerDto.email,
+      registerDto.password,
+    );
+    return { sessionId: await this.createSession(user) };
   }
 
   async login(loginDto: LoginDto): Promise<{ sessionId: string; user: User }> {
@@ -26,10 +30,14 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
+    return { sessionId: await this.createSession(user), user };
+  }
+
+  private async createSession(user: User): Promise<string> {
     const sessionId = randomBytes(32).toString('hex');
     const ttl = Number(this.configService.get('SESSION_TTL', 86400));
     await this.redisService.set(`session:${sessionId}`, user.id, ttl);
-    return { sessionId, user };
+    return sessionId;
   }
 
   async logout(sessionId: string | null): Promise<void> {

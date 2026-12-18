@@ -19,7 +19,13 @@ describe('Auth throttling', () => {
   const setHeader = jest.fn();
   const redirect = jest.fn();
   const render = jest.fn();
-  const response = { setHeader, redirect, render } as unknown as Response;
+  const status = jest.fn();
+  const response = {
+    setHeader,
+    redirect,
+    render,
+    status,
+  } as unknown as Response;
   const rateLimit = new AuthRateLimitService({
     reserveRateLimit,
     releaseRateLimit,
@@ -34,6 +40,7 @@ describe('Auth throttling', () => {
     jest.resetAllMocks();
     jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
     reserveRateLimit.mockResolvedValue(true);
+    status.mockReturnThis();
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -53,7 +60,8 @@ describe('Auth throttling', () => {
     await controller.login(credentials, request, response);
     expect(render).toHaveBeenCalledWith('auth/login', {
       title: 'Log in',
-      error: 'Invalid login.',
+      email: credentials.email,
+      error: 'Invalid user name or password.',
     });
     expect(releaseRateLimit).not.toHaveBeenCalled();
 
@@ -71,6 +79,22 @@ describe('Auth throttling', () => {
     expect(login).toHaveBeenCalledTimes(1);
   });
 
+  it('renders the login form when the submitted credentials are malformed', async () => {
+    await controller.login(
+      { ...credentials, email: 'test@tt' },
+      request,
+      response,
+    );
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(render).toHaveBeenCalledWith('auth/login', {
+      title: 'Log in',
+      email: 'test@tt',
+      error: 'Invalid user name or password.',
+    });
+    expect(login).not.toHaveBeenCalled();
+  });
+
   it('releases the account reservation and redirects after a successful login', async () => {
     login.mockResolvedValueOnce({ sessionId: 'session' });
 
@@ -81,14 +105,34 @@ describe('Auth throttling', () => {
   });
 
   it('allows registration with capacity and rejects it once the IP limit is reached', async () => {
-    await expect(
-      controller.register(credentials, request, response),
-    ).resolves.toMatchObject({ success: true });
+    register.mockResolvedValueOnce({ sessionId: 'new-session' });
+    await controller.register(credentials, request, response);
+    expect(setHeader).toHaveBeenCalledWith(
+      'Set-Cookie',
+      expect.stringContaining('sessionId=new-session;'),
+    );
+    expect(redirect).toHaveBeenCalledWith(HttpStatus.SEE_OTHER, '/links');
 
     reserveRateLimit.mockResolvedValueOnce(false);
     await expect(
       controller.register(credentials, request, response),
     ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
     expect(register).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the registration form when the email is invalid', async () => {
+    await controller.register(
+      { ...credentials, email: 'test@tt' },
+      request,
+      response,
+    );
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(render).toHaveBeenCalledWith('auth/register', {
+      title: 'Create an account',
+      email: 'test@tt',
+      error: 'Enter a valid email address.',
+    });
+    expect(register).not.toHaveBeenCalled();
   });
 });
